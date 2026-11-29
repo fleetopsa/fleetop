@@ -2311,7 +2311,6 @@
                 <select id="finPaymentMethodFilter" onchange="generateFinancialReport()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                     <option value="" data-i18n="ui.allMethods">جميع الطرق</option>
                     <option value="نقدي" data-i18n="ui.cash">نقدي</option>
-                    <option value="آجل" data-i18n="ui.credit">آجل</option>
                     <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
                     <option value="أخرى" data-i18n="ui.otherPay">أخرى</option>
                 </select>
@@ -2418,7 +2417,6 @@
                 <select id="recvPayMethodFilter" onchange="generateReceivablesReport()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                     <option value="" data-i18n="ui.allMethods">جميع الطرق</option>
                     <option value="نقدي" data-i18n="ui.cash">نقدي</option>
-                    <option value="آجل" data-i18n="ui.credit">آجل</option>
                     <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
                     <option value="أخرى" data-i18n="ui.otherPay">أخرى</option>
                 </select>
@@ -4173,8 +4171,7 @@
                             <select id="tripPaymentMethod" onchange="syncPaymentDetail('trip')" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                                 <option value="" data-i18n="ui.choosePayMethod">اختر طريقة السداد...</option>
                                 <option value="نقدي" data-i18n="ui.cash">نقدي</option>
-                                <option value="آجل" data-i18n="ui.credit">آجل</option>
-                                <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
+                                            <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
                                 <option value="أخرى" data-i18n="ui.otherPay">أخرى</option>
                             </select>
                         </div>
@@ -4313,8 +4310,7 @@
                         <select id="editPaymentMethod" onchange="syncPaymentDetail('edit')" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                             <option value="" data-i18n="ui.none">بدون</option>
                             <option value="نقدي" data-i18n="ui.cash">نقدي</option>
-                            <option value="آجل" data-i18n="ui.credit">آجل</option>
-                            <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
+                                    <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
                             <option value="أخرى" data-i18n="ui.otherPay">أخرى</option>
                         </select>
                     </div>
@@ -4388,8 +4384,7 @@
                     <select id="modalPaymentMethod" onchange="syncPaymentDetail('modal')" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                         <option value="" data-i18n="ui.choosePayMethod">اختر طريقة السداد...</option>
                         <option value="نقدي" data-i18n="ui.cash">نقدي</option>
-                        <option value="آجل" data-i18n="ui.credit">آجل</option>
-                        <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
+                            <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
                         <option value="أخرى" data-i18n="ui.otherPay">أخرى</option>
                     </select>
                 </div>
@@ -5067,18 +5062,7 @@
             if (!value) return '—';
             const date = new Date(value);
             if (isNaN(date.getTime())) return String(value).replace('T', ' ').slice(0, 19);
-            const parts = new Intl.DateTimeFormat('en-GB', {
-                timeZone: 'Asia/Riyadh',
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false
-            }).formatToParts(date);
-            const get = (type) => parts.find(part => part.type === type)?.value || '';
-            return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`;
+            return formatGregorianDateTime(date, true);
         }
 
         async function fillActivityLogUserOptions() {
@@ -9619,13 +9603,15 @@ async function generateReceivablesReport() {
 
         let tripsFiltered = (trips || []).filter(isCompletedTrip);
         if (selectedClient) tripsFiltered = tripsFiltered.filter(trip => String(trip.client_name || '').trim() === selectedClient);
-        if (selectedStatus) tripsFiltered = tripsFiltered.filter(trip => tripPayStatusCode(trip) === selectedStatus);
         const periodMode = !selectedMethod && (!!startDate || !!endDate);
+        // في وضع الفترة تُطبَّق حالة السداد على الحالة "كما في نهاية الفترة" وليس الحالة الحالية
+        if (selectedStatus && !periodMode) tripsFiltered = tripsFiltered.filter(trip => tripPayStatusCode(trip) === selectedStatus);
         let rows;
         let tripsInView;
         let money;
         if (periodMode) {
-            const copies = receivablePeriodCopies(tripsFiltered, startDate, endDate);
+            const copies = receivablePeriodCopies(tripsFiltered, startDate, endDate)
+                .filter(copy => !selectedStatus || tripPayStatusCode(copy) === selectedStatus);
             rows = [];
             copies.forEach(copy => {
                 if (copy._periodOpening) rows.push({ trip: copy, line: null });
@@ -9706,7 +9692,7 @@ async function generateReceivablesReport() {
                 <td class="p-3.5 font-bold text-slate-900 font-mono align-top">${amount}</td>
                 <td class="p-3.5 text-slate-700 align-top">${method}</td>
                 <td class="p-3.5 font-mono align-top ${overdueTone}">${escapeHtml(overdueLabel)}</td>
-                <td class="p-3.5 align-top">${openingRow ? openingCarryBadgeHtml(tr) : receivablesPayBadge(tr)}</td>
+                <td class="p-3.5 align-top">${openingRow ? openingCarryBadgeHtml(tr) : receivablesPayBadge(tr)}${tr._laterPaid > 0.009 ? `<div class="mt-1 text-[10px] font-bold text-amber-700" title="${escapeHtml(t('rec.laterPaidHint'))}">${escapeHtml(tf('rec.laterPaid', formatMoney(tr._laterPaid)))}</div>` : ''}</td>
             </tr>
             `;
         }).join('');
@@ -11081,6 +11067,7 @@ function parseTripSerial(tripNo) {
     if (withYear) return { year: withYear[1], serial: parseInt(withYear[2], 10) };
     const legacy = raw.match(/^(?:TRP|TRIP)-(\d+)$/);
     if (legacy) return { year: '', serial: parseInt(legacy[1], 10) };
+    if (/^\d+$/.test(raw)) return { year: '', serial: parseInt(raw, 10) };
     return null;
 }
 
@@ -11234,8 +11221,10 @@ async function reconcileDuplicateSettlements(rows) {
         if (!payments.length && roundMoney(trip.paid_amount) <= roundMoney(trip.total_amount)) continue;
 
         const total = roundMoney(trip.total_amount);
-        const sum = roundMoney(payments.reduce((acc, row) => acc + (Number(row.paid_amount) || 0), 0));
-        const paid = roundMoney(Math.max(0, Math.min(total, sum || roundMoney(trip.paid_amount || 0))));
+        const hasDeferredRows = payments.some(row => isDeferredMethod(row.payment_method));
+        const sum = roundMoney(payments.filter(row => !isDeferredMethod(row.payment_method)).reduce((acc, row) => acc + (Number(row.paid_amount) || 0), 0));
+        // وجود دفعات «آجل» يعني أن مجموع الدفعات لا يساوي المدفوع بالضرورة، فنعتمد المدفوع المخزّن في الرحلة
+        const paid = roundMoney(Math.max(0, Math.min(total, hasDeferredRows ? roundMoney(trip.paid_amount || 0) : (sum || roundMoney(trip.paid_amount || 0)))));
         const remaining = roundMoney(total - paid);
         const payment_status = paid <= 0 ? 'غير مسدد' : (remaining <= 0 ? 'مسدد بالكامل' : 'سداد جزئي');
         if (roundMoney(trip.paid_amount) !== paid || roundMoney(trip.remaining_amount) !== remaining) {
@@ -11252,62 +11241,101 @@ async function reconcileDuplicateSettlements(rows) {
 function indexSettlements(rows) {
     const map = new Map();
     (rows || []).filter(isSettlementRecord).forEach(row => {
-        const key = String(row.client_name || '');
-        if (!key) return;
-        if (!map.has(key)) map.set(key, []);
-        map.get(key).push(row);
+        tripNumberKeys(row.client_name).forEach(key => {
+            if (!key) return;
+            if (!map.has(key)) map.set(key, []);
+            map.get(key).push(row);
+        });
     });
     map.forEach(list => list.sort((a, b) => String(a.collection_date || '').localeCompare(String(b.collection_date || '')) || ((a.id || 0) - (b.id || 0))));
     settlementsByTrip = map;
 }
 
+const DEFERRED_METHOD = 'آجل';
+function isDeferredMethod(value) {
+    return String(value || '').trim() === DEFERRED_METHOD;
+}
+
+function paymentLineDate(row, trip) {
+    return dateOnly(row?.collection_date) || dateOnly(row?.departure_date) || dateOnly(trip?.collection_date) || '';
+}
+
+function settlementsForTrip(trip, settlementIndex = settlementsByTrip) {
+    const seen = new Set();
+    const rows = [];
+    tripNumberKeys(trip?.trip_no).forEach(key => {
+        (settlementIndex.get(key) || []).forEach(row => {
+            const id = row?.id != null ? `id:${row.id}` : settlementFingerprint(row);
+            if (seen.has(id)) return;
+            seen.add(id);
+            rows.push(row);
+        });
+    });
+    rows.sort((a, b) => paymentLineDate(a, trip).localeCompare(paymentLineDate(b, trip)) || ((a.id || 0) - (b.id || 0)));
+    return rows;
+}
+
+/** دفعات الرحلة. «آجل» تُحتسب فقط بقدر المبلغ المدفوع المسجّل على الرحلة، حتى يطابق كشف التحصيل إدارة الرحلات */
 function paymentLineItems(trip, settlementIndex = settlementsByTrip) {
-    const stored = (settlementIndex.get(String(trip?.trip_no)) || []).slice();
+    const all = settlementsForTrip(trip, settlementIndex);
+    const real = all.filter(row => !isDeferredMethod(row.payment_method));
+    const deferred = all.filter(row => isDeferredMethod(row.payment_method));
     const paid = roundMoney(trip?.paid_amount || 0);
-    const recorded = roundMoney(stored.reduce((sum, row) => sum + (Number(row.paid_amount) || 0), 0));
-    if (stored.length && paid - recorded > 0.009) {
-        stored.unshift({
+    const lines = [];
+    let recorded = 0;
+    const push = (row, amount, method) => {
+        const take = roundMoney(amount);
+        if (take <= 0.009) return;
+        recorded = roundMoney(recorded + take);
+        lines.push({
+            ...row,
+            paid_amount: take,
+            payment_method: method,
+            collection_date: paymentLineDate(row, null)
+        });
+    };
+    real.forEach(row => {
+        push(row, row?.paid_amount || 0, String(row?.payment_method || '').trim() || trip?.payment_method || null);
+    });
+    for (const row of deferred) {
+        const room = roundMoney(paid - recorded);
+        if (room <= 0.009) break;
+        push(row, Math.min(roundMoney(row?.paid_amount || 0), room), DEFERRED_METHOD);
+    }
+    if (paid - recorded > 0.009) {
+        const usedDates = new Set(lines.map(line => dateOnly(line.collection_date)).filter(Boolean));
+        const tripDate = dateOnly(trip?.collection_date);
+        lines.push({
             paid_amount: roundMoney(paid - recorded),
-            payment_method: trip?.payment_method || 'دفعة سابقة',
-            collection_date: trip?.collection_date || ''
+            payment_method: isDeferredMethod(trip?.payment_method) ? 'دفعة سابقة' : (trip?.payment_method || 'دفعة سابقة'),
+            collection_date: tripDate && !usedDates.has(tripDate) ? tripDate : ''
         });
     }
-    if (stored.length) {
-        return stored.map(line => ({
-            ...line,
-            payment_method: String(line.payment_method || '').trim() || trip?.payment_method || null,
-            collection_date: line.collection_date || trip?.collection_date || null
-        }));
-    }
-    if (paid > 0 || trip?.payment_method || trip?.collection_date) {
-        return [{ paid_amount: paid, payment_method: trip?.payment_method, collection_date: trip?.collection_date }];
-    }
-    return [];
+    return lines;
 }
 
 async function syncTripSettlementDetails(tripNo, method, collectionDate, paidAmount) {
     const key = String(tripNo || '').trim();
     if (!key) return;
-    const rows = (settlementsByTrip.get(key) || []).slice();
+    const rows = settlementsForTrip({ trip_no: key }).filter(row => !isDeferredMethod(row.payment_method));
     const paid = roundMoney(paidAmount || 0);
+    const recorded = roundMoney(rows.reduce((sum, row) => sum + (Number(row.paid_amount) || 0), 0));
     if (!rows.length) {
-        if (paid > 0 && method) {
-            await recordSettlementPayment(key, paid, method, collectionDate || '');
-        }
+        if (paid > 0 && method) await recordSettlementPayment(key, paid, method, collectionDate || '');
         return;
     }
-    const targets = rows.length === 1
-        ? rows
-        : rows.filter(row => !String(row.payment_method || '').trim());
-    for (const row of targets) {
-        if (!row?.id) continue;
-        const payload = {};
-        if (method) payload.payment_method = method;
-        if (collectionDate) payload.collection_date = collectionDate;
-        if (!Object.keys(payload).length) continue;
-        const { error } = await client.from('trips').update(payload).eq('id', row.id).eq('status', 'دفعة سداد');
-        if (error) console.error('تعذر تحديث دفعة السداد:', error);
+    if (paid - recorded > 0.009) {
+        await recordSettlementPayment(key, roundMoney(paid - recorded), method || '', collectionDate || '');
+        return;
     }
+    const target = rows[rows.length - 1];
+    if (!target?.id) return;
+    const payload = {};
+    if (method && String(target.payment_method || '').trim() !== method) payload.payment_method = method;
+    if (collectionDate && dateOnly(target.collection_date) !== dateOnly(collectionDate)) payload.collection_date = collectionDate;
+    if (!Object.keys(payload).length) return;
+    const { error } = await client.from('trips').update(payload).eq('id', target.id).eq('status', 'دفعة سداد');
+    if (error) console.error('تعذر تحديث دفعة السداد:', error);
 }
 
 function formatPaymentLines(trip) {
@@ -12317,13 +12345,17 @@ function receivablePeriodCopies(trips, startDate, endDate) {
         const endRemaining = roundMoney(Math.max(0, total - before - inPeriod));
         const copyTotal = openingCarry ? roundMoney(total - before) : total;
         if (openingCarry && (copyTotal <= 0.009 || (endRemaining <= 0.009 && inPeriod <= 0.009))) return;
+        // مبلغ دُفع بعد نهاية الفترة: يظهر متبقياً في هذه الفترة، لكنه مسدد حالياً في الرحلة
+        const storedRemaining = tripMoneyParts(trip).remaining;
+        const laterPaid = openingCarry ? 0 : roundMoney(Math.max(0, endRemaining - storedRemaining));
         out.push({
             ...trip,
             total_amount: copyTotal,
             paid_amount: roundMoney(copyTotal - endRemaining),
             remaining_amount: endRemaining,
             _periodOpening: openingCarry,
-            _periodLines: inPeriodLines
+            _periodLines: inPeriodLines,
+            _laterPaid: laterPaid
         });
     });
     return out;
@@ -13043,14 +13075,13 @@ function fillMaintenanceFilterVehicles() {
     fillMaintenanceVehicleFilterSelect('maintRepVehicleFilter');
 }
 
-/** تاريخ/وقت ميلادي ثابت — يمنع ظهور الهجري على أجهزة iOS/iPad عندما تكون اللغة عربية */
+/** صيغة التاريخ الموحدة في النظام: YYYY-MM-DD (والوقت HH:MM[:SS]) — ميلادي بتوقيت الرياض، بأرقام لاتينية */
 function formatGregorianDateTime(value, withSeconds) {
     if (!value) return '—';
     const date = value instanceof Date ? value : new Date(value);
     if (isNaN(date.getTime())) return '—';
     const opts = {
-        calendar: 'gregory',
-        numberingSystem: 'latn',
+        timeZone: 'Asia/Riyadh',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -13059,8 +13090,10 @@ function formatGregorianDateTime(value, withSeconds) {
         hour12: false
     };
     if (withSeconds) opts.second = '2-digit';
-    // en-GB يعطي ترتيباً واضحاً DD/MM/YYYY بغض النظر عن تقويم الجهاز
-    return date.toLocaleString('en-GB', opts);
+    const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(date);
+    const get = (type) => parts.find(part => part.type === type)?.value || '';
+    const hour = get('hour') === '24' ? '00' : get('hour');
+    return `${get('year')}-${get('month')}-${get('day')} ${hour}:${get('minute')}${withSeconds ? ':' + get('second') : ''}`;
 }
 
 function maintDetailsHtml(row) {
@@ -14767,8 +14800,8 @@ function renderMaintenanceManage() {
         const hasInvoice = parseMaintenanceAttachments(row).length > 0;
         return `
             <tr class="hover:bg-slate-50 align-top">
-                <td class="maint-col-tight p-3 font-mono text-slate-500">${escapeHtml(maintenanceEnteredAt(row))}</td>
-                <td class="maint-col-tight p-3 font-mono font-bold text-slate-900">${escapeHtml(row.service_date || '—')}</td>
+                <td class="maint-col-tight p-3 font-mono text-slate-500" dir="ltr">${escapeHtml(maintenanceEnteredAt(row))}</td>
+                <td class="maint-col-tight p-3 font-mono font-bold text-slate-900" dir="ltr">${escapeHtml(dateOnly(row.service_date) || '—')}</td>
                 <td class="maint-col-tight p-3 font-bold text-slate-800">${escapeHtml(plateLabel(row.vehicle_plate || '—'))}</td>
                 <td class="maint-col-tight p-3">${escapeHtml(maintenanceTypeLabel(row.maintenance_type))}</td>
                 <td class="p-3 text-center text-slate-600 maint-details-cell">${maintDetailsHtml(row)}</td>
@@ -14814,8 +14847,8 @@ function renderMaintenanceReportView() {
         const hasInvoice = parseMaintenanceAttachments(row).length > 0;
         return `
             <tr class="hover:bg-slate-50 align-top">
-                <td class="maint-print-hide p-2.5 font-mono text-slate-500">${escapeHtml(maintenanceEnteredAt(row))}</td>
-                <td class="p-2.5 font-mono font-bold text-slate-900">${escapeHtml(row.service_date || '—')}</td>
+                <td class="maint-print-hide p-2.5 font-mono text-slate-500" dir="ltr">${escapeHtml(maintenanceEnteredAt(row))}</td>
+                <td class="p-2.5 font-mono font-bold text-slate-900" dir="ltr">${escapeHtml(dateOnly(row.service_date) || '—')}</td>
                 <td class="p-2.5 font-bold text-slate-800">${escapeHtml(plateLabel(row.vehicle_plate || '—'))}</td>
                 <td class="p-2.5">${escapeHtml(maintenanceTypeLabel(row.maintenance_type))}</td>
                 <td class="p-2.5 text-center text-slate-600 maint-details-cell">${maintDetailsHtml(row)}</td>
@@ -16289,6 +16322,8 @@ const I18N = {
         'nt.saveEdit': 'حفظ التعديل',
         'nt.cancel': 'إلغاء',
         'nt.dup': 'توجد ترجمة بنفس الاسم والنوع مسبقاً',
+        'rec.laterPaid': 'مدفوع بتاريخ بعد الفترة: {n}',
+        'rec.laterPaidHint': 'هذا المبلغ مسجل كدفعة بتاريخ بعد نهاية الفترة المختارة، وهو مسدد حالياً في الرحلة. راجع تاريخ الدفعة في تفاصيل الرحلة.',
         'nt.needSqlUpdate': 'نفّذ ملف fleetop-name-translations.sql مرة أخرى في Supabase SQL Editor لتفعيل ترجمة اللوحات.',
         'nt.syncFailed': 'تم الحفظ لكن تعذّر حفظ الترجمة الإنجليزية:',
         'f.nameEn': 'الاسم بالإنجليزية (اختياري)',
@@ -17570,6 +17605,8 @@ const I18N = {
         'nt.saveEdit': 'Save changes',
         'nt.cancel': 'Cancel',
         'nt.dup': 'A translation with the same name and type already exists',
+        'rec.laterPaid': 'Paid after period end: {n}',
+        'rec.laterPaidHint': 'This amount is recorded as a payment dated after the selected period end, and the trip is fully paid now. Check the payment date in the trip details.',
         'nt.needSqlUpdate': 'Run fleetop-name-translations.sql again in the Supabase SQL Editor to enable plate translations.',
         'nt.syncFailed': 'Saved, but the English translation could not be saved:',
         'f.nameEn': 'Name in English (optional)',
@@ -18195,7 +18232,7 @@ const I18N = {
         'ui.payMethod': 'Payment method',
         'ui.allMethods': 'All methods',
         'ui.cash': 'Cash',
-        'ui.credit': 'Credit',
+        'ui.credit': 'Deferred',
         'ui.bankTransfer': 'Bank transfer',
         'ui.otherPay': 'Other',
         'ui.bank': 'Bank',
@@ -18374,7 +18411,7 @@ const I18N = {
         'v.غير مسدد': 'Unpaid',
         'v.ساقط من الحساب': 'Written off',
         'v.نقدي': 'Cash',
-        'v.آجل': 'Credit',
+        'v.آجل': 'Deferred',
         'v.تحويل بنكي': 'Bank transfer',
         'v.الراجحي': 'Al Rajhi',
         'v.الأهلي': 'Al Ahli',
@@ -21155,9 +21192,9 @@ function closeAddTripModal() {
     let paid_amount = parseFloat(document.getElementById('paidAmount').value) || 0;
     if (paid_amount > total_amount) paid_amount = total_amount;
     paid_amount = roundMoney(paid_amount);
-    const remaining_amount = roundMoney(total_amount - paid_amount);
+    let remaining_amount = roundMoney(total_amount - paid_amount);
     const status = 'جارية';
-    const payment_status = remaining_amount === 0 ? 'مسدد بالكامل' : (paid_amount > 0 ? 'سداد جزئي' : 'غير مسدد');
+    let payment_status = remaining_amount === 0 ? 'مسدد بالكامل' : (paid_amount > 0 ? 'سداد جزئي' : 'غير مسدد');
     const paymentEntry = composePaymentMethod('trip', paid_amount > 0);
     if (!paymentEntry.ok) {
         alert(paymentEntry.message);
@@ -22809,5 +22846,6 @@ async function loadUsers(options = {}) {
             }
         });
     </script>
+
 </body>
 </html>
