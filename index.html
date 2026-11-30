@@ -3011,6 +3011,11 @@
                             <input type="text" id="truckModel" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" data-i18n-placeholder="msg.vehicleModelPlaceholder" placeholder="ادخل موديل المركبة ونوعها">
                         </div>
                         <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.tankCapacity">سعة الخزان (لتر)</label>
+                            <input type="number" id="truckTankCapacity" min="0" step="1" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono" placeholder="600">
+                            <p class="text-[10px] text-slate-400 mt-1" data-i18n="f.tankCapacityHint">تُسجَّل مرة واحدة لكل شاحنة، وتُستخدم في حساب استهلاك الوقود.</p>
+                        </div>
+                        <div>
                             <label id="truckStatusLabel" class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.vehicleStatus">حالة المركبة</label>
                             <select id="truckStatus" required class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                                 <option value="" data-i18n="ui.chooseVehicleStatus">اختر حالة المركبة</option>
@@ -4532,6 +4537,17 @@
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1"><span data-i18n="fuel.amount">المبلغ</span> <svg class="riyal-symbol" aria-hidden="true" style="display:inline-block;vertical-align:-0.1em"><use href="#riyal-icon"></use></svg></label>
                     <input type="number" id="fuelAmount" required min="0" step="0.01" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono" placeholder="0.00">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.fillLevel">مستوى الخزان بعد التعبئة</label>
+                    <select id="fuelFillLevel" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                        <option value="" data-i18n="fl.none">غير محدد</option>
+                        <option value="1" data-i18n="fl.full">كاملة</option>
+                        <option value="0.75" data-i18n="fl.q3">ثلاثة أرباع</option>
+                        <option value="0.5" data-i18n="fl.half">نصف الخزان</option>
+                        <option value="0.25" data-i18n="fl.q1">ربع الخزان</option>
+                    </select>
+                    <p class="text-[10px] text-slate-400 mt-1" data-i18n="f.fillLevelHint">يتطلب تسجيل سعة خزان الشاحنة أولاً.</p>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="fuel.station">المحطة / المورد</label>
@@ -13525,6 +13541,38 @@ function fuelIssueBlocksConsumption(issue) {
     return issue === 'drop';
 }
 
+/** سعة خزان الشاحنة (لتر) لكل لوحة — تُحمَّل من جدول الشاحنات */
+let truckTankCapacityByPlate = new Map();
+
+async function ensureTruckTankCapacities() {
+    try {
+        const { data, error } = await client.from('trucks').select('plate, tank_capacity_l');
+        if (error) return;
+        truckTankCapacityByPlate = new Map((data || []).map(r => [String(r.plate || '').trim(), Number(r.tank_capacity_l) || 0]));
+    } catch (e) {
+        // العمود غير موجود بعد: يبقى الاستهلاك بالطريقة القديمة
+    }
+}
+
+function truckTankCapacity(plate) {
+    return Number(truckTankCapacityByPlate.get(String(plate || '').trim())) || 0;
+}
+
+/**
+ * اللترات المستهلكة بين تعبئتين بالمعادلة الكاملة:
+ * الاستهلاك = (مستوى قبل) + (اللترات المضافة) − (مستوى بعد)
+ * يُعاد null إن لم تتوفر سعة الخزان أو مستوى التعبئتين.
+ */
+function fuelConsumedBetween(prevRow, row, capacity) {
+    const cap = Number(capacity) || 0;
+    const prevLevel = prevRow?.fill_level;
+    const level = row?.fill_level;
+    if (cap <= 0 || prevLevel == null || prevLevel === '' || level == null || level === '') return null;
+    const liters = fuelNum(row.liters);
+    if (!(liters >= 0)) return null;
+    return Number(prevLevel) * cap + liters - Number(level) * cap;
+}
+
 /** يحسب المسافة والاستهلاك لكل سجل بناءً على التعبئة السابقة لنفس اللوحة */
 function enrichFuelRows(rows) {
     const byPlate = new Map();
@@ -13570,11 +13618,22 @@ function enrichFuelRows(rows) {
                 } else {
                     distance = delta;
                     const liters = fuelNum(row.liters);
-                    if (liters > 0) per100 = (liters / delta) * 100;
-                    const spikeMax = fuelSpikeThresholdKm(prev.fill_date, row.fill_date);
-                    if (delta > spikeMax) odoIssue = 'spike';
-                    else if (per100 != null && (per100 < FUEL_PER100_MIN || per100 > FUEL_PER100_MAX)) {
-                        odoIssue = 'rate';
+                    const cap = truckTankCapacity(row.truck_plate);
+                    const consumed = fuelConsumedBetween(prev, row, cap);
+                    if (consumed != null) {
+                        // مستوى الخزان معروف للتعبئتين: الاستهلاك = قبل + مضاف − بعد
+                        if (consumed < -0.5) odoIssue = 'level_neg';
+                        else if (consumed > cap * 1.02) odoIssue = 'level_over';
+                        else if (consumed > 0) per100 = (consumed / delta) * 100;
+                    } else if (liters > 0) {
+                        per100 = (liters / delta) * 100;
+                    }
+                    if (!odoIssue) {
+                        const spikeMax = fuelSpikeThresholdKm(prev.fill_date, row.fill_date);
+                        if (delta > spikeMax) odoIssue = 'spike';
+                        else if (per100 != null && (per100 < FUEL_PER100_MIN || per100 > FUEL_PER100_MAX)) {
+                            odoIssue = 'rate';
+                        }
                     }
                 }
             }
@@ -13623,6 +13682,16 @@ function fuelOdoIssueLabel(row) {
         return currentLang === 'en'
             ? `Unusual rate ${formatFuelNumber(row._per100, 1)} L/100km`
             : `استهلاك غير معتاد ${formatFuelNumber(row._per100, 1)} لتر/100كم`;
+    }
+    if (issue === 'level_over') {
+        return currentLang === 'en'
+            ? 'Missing fills between these readings (consumption exceeds tank capacity)'
+            : 'فترة ناقصة التعبئات: الاستهلاك بينهما يتجاوز سعة الخزان';
+    }
+    if (issue === 'level_neg') {
+        return currentLang === 'en'
+            ? 'Tank level does not match liters added'
+            : 'مستوى الخزان لا يتوافق مع اللترات المضافة';
     }
     return '';
 }
@@ -13713,6 +13782,7 @@ function findFuelRow(id) {
 async function openFuelModal(id) {
     showFuelError('');
     await ensureFuelTrucks();
+    await ensureTruckTankCapacities();
     fillFuelTruckSelect('fuelTruckPlate', false);
     await ensureFuelDrivers();
     const editId = Number(id || 0);
@@ -13724,6 +13794,7 @@ async function openFuelModal(id) {
     document.getElementById('fuelOdometer').value = row?.odometer != null ? row.odometer : '';
     document.getElementById('fuelLiters').value = row?.liters != null ? row.liters : '';
     document.getElementById('fuelAmount').value = row?.amount != null ? row.amount : '';
+    document.getElementById('fuelFillLevel').value = row?.fill_level != null ? String(row.fill_level) : '';
     document.getElementById('fuelStation').value = row?.station || '';
     document.getElementById('fuelNotes').value = row?.notes || '';
     const baselineCb = document.getElementById('fuelIsBaseline');
@@ -13822,6 +13893,7 @@ function scopeFuelQuery(query) {
 async function loadFuelManage() {
     const tbody = document.getElementById('fuelManageTable');
     syncFuelManageAccess();
+    await ensureTruckTankCapacities();
     try {
         if (requireFuelCompanyId() == null) {
             fuelCache = [];
@@ -14003,6 +14075,7 @@ function renderFuelReportView() {
 
 async function loadFuelReport() {
     const tbody = document.getElementById('fuelReportTable');
+    await ensureTruckTankCapacities();
     try {
         if (requireFuelCompanyId() == null) {
             fuelReportCache = [];
@@ -14069,6 +14142,8 @@ async function saveFuelLog(event) {
     const isBaseline = !!document.getElementById('fuelIsBaseline')?.checked;
     const liters = Number(document.getElementById('fuelLiters')?.value);
     const amount = Number(document.getElementById('fuelAmount')?.value);
+    const fillLevelRaw = document.getElementById('fuelFillLevel')?.value || '';
+    const fillLevel = fillLevelRaw === '' ? null : Number(fillLevelRaw);
     const station = String(document.getElementById('fuelStation')?.value || '').trim();
     const fuelDriverName = String(document.getElementById('fuelDriver')?.value || '').trim();
     let notes = String(document.getElementById('fuelNotes')?.value || '').trim();
@@ -14084,6 +14159,19 @@ async function saveFuelLog(event) {
     if (!fillDate || !plate || !Number.isFinite(odometer) || odometer < 0 || !litersOk || !amountOk) {
         showFuelError(t('fuel.required'));
         return;
+    }
+    const tankCap = truckTankCapacity(plate);
+    if (!isBaseline && fillLevel != null && !(tankCap > 0)) {
+        showFuelError(currentLang === 'en'
+            ? 'Set the truck tank capacity first (Vehicles screen).'
+            : 'سجّل سعة خزان الشاحنة أولاً من شاشة المركبات.');
+        return;
+    }
+    if (!isBaseline && tankCap > 0 && liters > tankCap) {
+        const okCap = confirm(currentLang === 'en'
+            ? `Liters (${liters}) exceed the tank capacity (${tankCap}). Is this a combined entry for several fills?`
+            : `اللترات (${liters}) أكبر من سعة الخزان (${tankCap}). هل هذه تعبئة مجمعة لعدة تعبئات؟`);
+        if (!okCap) return;
     }
     {
         const lockMsg = fiscalLockMessage(fillDate, beforeFuelRow?.fill_date);
@@ -14114,8 +14202,10 @@ async function saveFuelLog(event) {
                 : `قفزة كبيرة من ${prevOdo} إلى ${odometer} (+${Math.round(deltaKm)} كم خلال ${days} يوم؛ الحد تقريباً ${Math.round(spikeMax)} كم). هل القراءة صحيحة؟`);
             if (!ok) return;
         }
-        if (deltaKm > 0 && liters > 0) {
-            const per100 = (liters / deltaKm) * 100;
+        const consumedNow = fuelConsumedBetween(prevFill, { liters, fill_level: fillLevel }, tankCap);
+        const usedLiters = consumedNow != null && consumedNow > 0 ? consumedNow : liters;
+        if (deltaKm > 0 && usedLiters > 0) {
+            const per100 = (usedLiters / deltaKm) * 100;
             if (per100 > FUEL_PER100_MAX || per100 < FUEL_PER100_MIN) {
                 const rateLabel = formatFuelNumber(per100, 1);
                 const ok = confirm(currentLang === 'en'
@@ -14135,7 +14225,8 @@ async function saveFuelLog(event) {
         station: station || null,
         notes: notes || null,
         is_baseline: isBaseline,
-        driver_name: fuelDriverName || null
+        driver_name: fuelDriverName || null,
+        fill_level: isBaseline ? null : fillLevel
     });
     // لا تسمح بإسقاط company_id أثناء الحفظ
     payload.company_id = companyId;
@@ -14147,7 +14238,7 @@ async function saveFuelLog(event) {
         const write = async (data) => scopeFuelQuery(client.from('fuel_logs').update(data)).eq('id', editId).select('*');
         const result = await writeIgnoringUnknownColumns(write, payload);
         error = result.error;
-        if (!error) warnIfColumnsDropped(payload, result.written, ['driver_name']);
+        if (!error) warnIfColumnsDropped(payload, result.written, ['driver_name', 'fill_level']);
         if (!error) {
             const { data } = await scopeFuelQuery(client.from('fuel_logs').select('*')).eq('id', editId).maybeSingle();
             savedRow = data;
@@ -14157,7 +14248,7 @@ async function saveFuelLog(event) {
         const write = async (data) => client.from('fuel_logs').insert([{ ...data, company_id: companyId }]).select('*');
         const result = await writeIgnoringUnknownColumns(write, payload);
         error = result.error;
-        if (!error) warnIfColumnsDropped(payload, result.written, ['driver_name']);
+        if (!error) warnIfColumnsDropped(payload, result.written, ['driver_name', 'fill_level']);
         if (!error) {
             // writeIgnoringUnknownColumns لا يعيد data — نجلب أحدث سجل مطابق
             const { data: latest } = await scopeFuelQuery(client.from('fuel_logs').select('*'))
@@ -16322,6 +16413,15 @@ const I18N = {
         'nt.saveEdit': 'حفظ التعديل',
         'nt.cancel': 'إلغاء',
         'nt.dup': 'توجد ترجمة بنفس الاسم والنوع مسبقاً',
+        'f.tankCapacity': 'سعة الخزان (لتر)',
+        'f.tankCapacityHint': 'تُسجَّل مرة واحدة لكل شاحنة، وتُستخدم في حساب استهلاك الوقود.',
+        'f.fillLevel': 'مستوى الخزان بعد التعبئة',
+        'f.fillLevelHint': 'يتطلب تسجيل سعة خزان الشاحنة أولاً.',
+        'fl.none': 'غير محدد',
+        'fl.full': 'كاملة',
+        'fl.q3': 'ثلاثة أرباع',
+        'fl.half': 'نصف الخزان',
+        'fl.q1': 'ربع الخزان',
         'rec.laterPaid': 'مدفوع بتاريخ بعد الفترة: {n}',
         'rec.laterPaidHint': 'هذا المبلغ مسجل كدفعة بتاريخ بعد نهاية الفترة المختارة، وهو مسدد حالياً في الرحلة. راجع تاريخ الدفعة في تفاصيل الرحلة.',
         'nt.needSqlUpdate': 'نفّذ ملف fleetop-name-translations.sql مرة أخرى في Supabase SQL Editor لتفعيل ترجمة اللوحات.',
@@ -17605,6 +17705,15 @@ const I18N = {
         'nt.saveEdit': 'Save changes',
         'nt.cancel': 'Cancel',
         'nt.dup': 'A translation with the same name and type already exists',
+        'f.tankCapacity': 'Tank capacity (L)',
+        'f.tankCapacityHint': 'Recorded once per truck; used for fuel consumption.',
+        'f.fillLevel': 'Tank level after fill',
+        'f.fillLevelHint': 'Requires the truck tank capacity first.',
+        'fl.none': 'Not set',
+        'fl.full': 'Full',
+        'fl.q3': 'Three quarters',
+        'fl.half': 'Half tank',
+        'fl.q1': 'Quarter tank',
         'rec.laterPaid': 'Paid after period end: {n}',
         'rec.laterPaidHint': 'This amount is recorded as a payment dated after the selected period end, and the trip is fully paid now. Check the payment date in the trip details.',
         'nt.needSqlUpdate': 'Run fleetop-name-translations.sql again in the Supabase SQL Editor to enable plate translations.',
@@ -21818,6 +21927,7 @@ async function cancelTrip(tripNo) {
             const payload = payloadForWrite(withCompany({
                 plate,
                 model,
+                tank_capacity_l: (() => { const cap = Number(document.getElementById('truckTankCapacity')?.value); return cap > 0 ? cap : null; })(),
                 status: other && status === 'في رحلة' ? 'مستخدمة إدارياً' : status,
                 vehicle_kind: kind,
                 istimara_expiry: dateField('truckIstimaraExpiry'),
@@ -21867,6 +21977,14 @@ async function cancelTrip(tripNo) {
                 savedOk = true;
             }
             if (!savedOk) return;
+            if (payload.tank_capacity_l != null) {
+                await ensureTruckTankCapacities();
+                if (!truckTankCapacity(plate)) {
+                    alert(currentLang === 'en'
+                        ? 'Tank capacity was not saved. Run fleetop-tank-fill-level.sql (and add tank_capacity_l to fleetop_save_truck if it whitelists fields).'
+                        : 'لم تُحفظ سعة الخزان. نفّذ ملف fleetop-tank-fill-level.sql في Supabase (وأضف tank_capacity_l إلى دالة fleetop_save_truck إن كانت تحدد الحقول).');
+                }
+            }
             await syncEntityTranslation('plate', plate, document.getElementById('truckPlateEn')?.value);
             logActivity(
                 'truck.save',
@@ -21904,6 +22022,8 @@ async function cancelTrip(tripNo) {
     }
     const plateEnInput = document.getElementById('truckPlateEn');
     if (plateEnInput) plateEnInput.value = entityEnglishName('plate', tr.plate);
+    const tankCapInput = document.getElementById('truckTankCapacity');
+    if (tankCapInput) tankCapInput.value = tr.tank_capacity_l != null ? tr.tank_capacity_l : '';
     if (statusInput) {
         const normalized = normalizeVehicleStatusValue(tr.status, isCargoTruck(tr));
         if ([...statusInput.options].some(o => o.value === normalized)) statusInput.value = normalized;
