@@ -6467,7 +6467,7 @@ async function loadPlatformDashboard() {
         setStat('platformStatBlocked', blocked);
         if (!document.getElementById('payDate')?.value) {
             const payDate = document.getElementById('payDate');
-            if (payDate) payDate.value = new Date().toISOString().slice(0, 10);
+            if (payDate) payDate.value = todayDateInput();
         }
         if (!total) {
             table.innerHTML = `<tr><td colspan="6" class="text-center p-8" style="color:#e8d5a3">${escapeHtml(t('support.noCompanies'))}</td></tr>`;
@@ -6690,7 +6690,7 @@ function subscriptionAccessOk(row) {
     if (!['trial', 'active'].includes(status)) return false;
     if (!row?.subscription_ends_at) return true;
     const end = String(row.subscription_ends_at).slice(0, 10);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayDateInput();
     return end >= today;
 }
 
@@ -11406,7 +11406,7 @@ async function recordSettlementPayment(parentTripNo, amount, method, date) {
         from_city: '-',
         to_city: '-',
         trip_type: 'دفعة سداد',
-        departure_date: collection_date || new Date().toISOString().slice(0, 10),
+        departure_date: collection_date || todayDateInput(),
         truck_plate: '-',
         driver_name: '-',
         driver_commission: 0,
@@ -11940,7 +11940,7 @@ async function initReportFilters() {
                         label: !ok
                             ? (currentLang === 'en' ? 'Expired / suspended' : 'منتهٍ / موقوف')
                             : (currentLang === 'en' ? 'Platform subscription' : 'اشتراك المنصة'),
-                        date: ends || new Date().toISOString().slice(0, 10),
+                        date: ends || todayDateInput(),
                         days: ok ? (days == null ? 0 : days) : -1,
                         tab: 'settings'
                     });
@@ -13803,7 +13803,7 @@ async function openFuelModal(id) {
     const row = editId ? findFuelRow(editId) : null;
     fillFuelDriverSelect(row?.driver_name || '');
     document.getElementById('fuelId').value = row?.id || '';
-    document.getElementById('fuelFillDate').value = dateInputValue(row?.fill_date) || new Date().toISOString().slice(0, 10);
+    document.getElementById('fuelFillDate').value = dateInputValue(row?.fill_date) || todayDateInput();
     document.getElementById('fuelTruckPlate').value = row?.truck_plate || '';
     document.getElementById('fuelOdometer').value = row?.odometer != null ? row.odometer : '';
     document.getElementById('fuelLiters').value = row?.liters != null ? row.liters : '';
