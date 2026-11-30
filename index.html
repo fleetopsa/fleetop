@@ -13544,6 +13544,20 @@ function fuelIssueBlocksConsumption(issue) {
 /** سعة خزان الشاحنة (لتر) لكل لوحة — تُحمَّل من جدول الشاحنات */
 let truckTankCapacityByPlate = new Map();
 
+/** حفظ السعة عبر دالة مخصصة (لأن fleetop_save_truck لا تعرف هذا العمود) مع بديل بالتحديث المباشر */
+async function saveTruckTankCapacity(truckId, plate, capacity) {
+    let id = truckId;
+    if (id == null || id === '') {
+        const { data } = await client.from('trucks').select('id').eq('plate', plate).order('id', { ascending: false }).limit(1);
+        id = data && data[0] ? data[0].id : null;
+    }
+    if (id == null) return false;
+    const { error } = await client.rpc('fleetop_set_truck_tank_capacity', { p_id: id, p_capacity: capacity });
+    if (!error) return true;
+    const res = await client.from('trucks').update({ tank_capacity_l: capacity }).eq('id', id);
+    return !res.error;
+}
+
 async function ensureTruckTankCapacities() {
     try {
         const { data, error } = await client.from('trucks').select('plate, tank_capacity_l');
@@ -21978,11 +21992,13 @@ async function cancelTrip(tripNo) {
             }
             if (!savedOk) return;
             if (payload.tank_capacity_l != null) {
+                const savedTruckId = writeId || (rpc && rpc.data && rpc.data.id) || null;
+                await saveTruckTankCapacity(savedTruckId, plate, payload.tank_capacity_l);
                 await ensureTruckTankCapacities();
                 if (!truckTankCapacity(plate)) {
                     alert(currentLang === 'en'
-                        ? 'Tank capacity was not saved. Run fleetop-tank-fill-level.sql (and add tank_capacity_l to fleetop_save_truck if it whitelists fields).'
-                        : 'لم تُحفظ سعة الخزان. نفّذ ملف fleetop-tank-fill-level.sql في Supabase (وأضف tank_capacity_l إلى دالة fleetop_save_truck إن كانت تحدد الحقول).');
+                        ? 'Tank capacity was not saved. Run the full fleetop-tank-fill-level.sql in Supabase.'
+                        : 'لم تُحفظ سعة الخزان. نفّذ ملف fleetop-tank-fill-level.sql كاملاً في Supabase.');
                 }
             }
             await syncEntityTranslation('plate', plate, document.getElementById('truckPlateEn')?.value);
