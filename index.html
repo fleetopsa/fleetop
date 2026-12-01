@@ -4542,12 +4542,16 @@
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.fillLevel">مستوى الخزان بعد التعبئة</label>
                     <select id="fuelFillLevel" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                         <option value="" data-i18n="fl.none">غير محدد</option>
-                        <option value="1" data-i18n="fl.full">كاملة</option>
+                        <option value="1" data-i18n="fl.full">ممتلئ (1)</option>
+                        <option value="0.875" data-i18n="fl.e7">سبعة أثمان</option>
                         <option value="0.75" data-i18n="fl.q3">ثلاثة أرباع</option>
+                        <option value="0.625" data-i18n="fl.e5">خمسة أثمان</option>
                         <option value="0.5" data-i18n="fl.half">نصف الخزان</option>
+                        <option value="0.375" data-i18n="fl.e3">ثلاثة أثمان</option>
                         <option value="0.25" data-i18n="fl.q1">ربع الخزان</option>
+                        <option value="0.125" data-i18n="fl.e1">ثمن الخزان</option>
                     </select>
-                    <p class="text-[10px] text-slate-400 mt-1" data-i18n="f.fillLevelHint">يتطلب تسجيل سعة خزان الشاحنة أولاً.</p>
+                    <p class="text-[10px] text-slate-400 mt-1" data-i18n="f.fillLevelHint">يطابق مقياس الوقود (0 ← 1/8 ← 1/4 ← 3/8 ← 1/2 ← 5/8 ← 3/4 ← 7/8 ← 1). يتطلب سعة الخزان أولاً.</p>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="fuel.station">المحطة / المورد</label>
@@ -13808,7 +13812,19 @@ async function openFuelModal(id) {
     document.getElementById('fuelOdometer').value = row?.odometer != null ? row.odometer : '';
     document.getElementById('fuelLiters').value = row?.liters != null ? row.liters : '';
     document.getElementById('fuelAmount').value = row?.amount != null ? row.amount : '';
-    document.getElementById('fuelFillLevel').value = row?.fill_level != null ? String(row.fill_level) : '';
+    {
+        const flEl = document.getElementById('fuelFillLevel');
+        if (flEl) {
+            const raw = row?.fill_level;
+            if (raw == null || raw === '') flEl.value = '';
+            else {
+                const n = Number(raw);
+                const steps = [1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125];
+                const nearest = Number.isFinite(n) ? steps.reduce((best, s) => Math.abs(s - n) < Math.abs(best - n) ? s : best, steps[0]) : null;
+                flEl.value = nearest != null && Math.abs(nearest - n) < 0.03 ? String(nearest) : '';
+            }
+        }
+    }
     document.getElementById('fuelStation').value = row?.station || '';
     document.getElementById('fuelNotes').value = row?.notes || '';
     const baselineCb = document.getElementById('fuelIsBaseline');
@@ -16430,12 +16446,16 @@ const I18N = {
         'f.tankCapacity': 'سعة الخزان (لتر)',
         'f.tankCapacityHint': 'تُسجَّل مرة واحدة لكل شاحنة، وتُستخدم في حساب استهلاك الوقود.',
         'f.fillLevel': 'مستوى الخزان بعد التعبئة',
-        'f.fillLevelHint': 'يتطلب تسجيل سعة خزان الشاحنة أولاً.',
+        'f.fillLevelHint': 'يطابق مقياس الوقود (0 ← 1/8 ← 1/4 ← 3/8 ← 1/2 ← 5/8 ← 3/4 ← 7/8 ← 1). يتطلب سعة الخزان أولاً.',
         'fl.none': 'غير محدد',
-        'fl.full': 'كاملة',
+        'fl.full': 'ممتلئ (1)',
+        'fl.e7': 'سبعة أثمان',
         'fl.q3': 'ثلاثة أرباع',
+        'fl.e5': 'خمسة أثمان',
         'fl.half': 'نصف الخزان',
+        'fl.e3': 'ثلاثة أثمان',
         'fl.q1': 'ربع الخزان',
+        'fl.e1': 'ثمن الخزان',
         'rec.laterPaid': 'مدفوع بتاريخ بعد الفترة: {n}',
         'rec.laterPaidHint': 'هذا المبلغ مسجل كدفعة بتاريخ بعد نهاية الفترة المختارة، وهو مسدد حالياً في الرحلة. راجع تاريخ الدفعة في تفاصيل الرحلة.',
         'nt.needSqlUpdate': 'نفّذ ملف fleetop-name-translations.sql مرة أخرى في Supabase SQL Editor لتفعيل ترجمة اللوحات.',
@@ -17722,12 +17742,16 @@ const I18N = {
         'f.tankCapacity': 'Tank capacity (L)',
         'f.tankCapacityHint': 'Recorded once per truck; used for fuel consumption.',
         'f.fillLevel': 'Tank level after fill',
-        'f.fillLevelHint': 'Requires the truck tank capacity first.',
+        'f.fillLevelHint': 'Matches the fuel gauge (0 → 1/8 → 1/4 → 3/8 → 1/2 → 5/8 → 3/4 → 7/8 → 1). Requires tank capacity first.',
         'fl.none': 'Not set',
-        'fl.full': 'Full',
+        'fl.full': 'Full (1)',
+        'fl.e7': 'Seven eighths',
         'fl.q3': 'Three quarters',
+        'fl.e5': 'Five eighths',
         'fl.half': 'Half tank',
+        'fl.e3': 'Three eighths',
         'fl.q1': 'Quarter tank',
+        'fl.e1': 'One eighth',
         'rec.laterPaid': 'Paid after period end: {n}',
         'rec.laterPaidHint': 'This amount is recorded as a payment dated after the selected period end, and the trip is fully paid now. Check the payment date in the trip details.',
         'nt.needSqlUpdate': 'Run fleetop-name-translations.sql again in the Supabase SQL Editor to enable plate translations.',
