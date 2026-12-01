@@ -14192,10 +14192,10 @@ async function saveFuelLog(event) {
     }
     const tankCap = truckTankCapacity(plate);
     if (!isBaseline && fillLevel != null && !(tankCap > 0)) {
-        showFuelError(currentLang === 'en'
-            ? 'Set the truck tank capacity first (Vehicles screen).'
-            : 'سجّل سعة خزان الشاحنة أولاً من شاشة المركبات.');
-        return;
+        const okNoCap = confirm(currentLang === 'en'
+            ? `Truck ${plate} has no tank capacity yet. Level will be saved but not used in consumption until you set capacity on Vehicles. Continue?`
+            : `الشاحنة ${plate} بلا سعة خزان مسجّلة. سيُحفظ المستوى لكن لن يُحسب في الاستهلاك حتى تسجّل السعة من شاشة المركبات. هل تريد المتابعة؟`);
+        if (!okNoCap) return;
     }
     if (!isBaseline && tankCap > 0 && liters > tankCap) {
         const okCap = confirm(currentLang === 'en'
