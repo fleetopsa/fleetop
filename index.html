@@ -10201,9 +10201,9 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     completed.forEach((trip) => {
         const plate = plateOf(trip) || '—';
         const row = ensure(plate);
-        const revenue = roundMoney(trip.total_amount || 0);
+        const revenue = tripMoneyParts(trip).total;
         const commission = roundMoney(commissionAmount(trip));
-        const month = monthKeyOf(tripCompletionDate(trip));
+        const month = monthKeyOf(tripFiscalDate(trip));
         row.trips += 1;
         row.revenue += revenue;
         row.commission += commission;
@@ -10276,7 +10276,7 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
         const totalDays = truckTripDays.get(plate) || 0;
         r.trips += 1;
         r.days += days;
-        r.revenue += roundMoney(trip.total_amount || 0);
+        r.revenue += tripMoneyParts(trip).total;
         r.commission += roundMoney(commissionAmount(trip));
         r.allocated += totalDays > 0 ? pool * (days / totalDays) : 0;
     });
@@ -10885,7 +10885,7 @@ async function buildTruckProfitabilityRows({ startDate = '', endDate = '', selec
         const plate = String(trip.truck_plate || trip.truck || '').trim() || '—';
         const row = ensure(plate);
         row.trips += 1;
-        row.revenue += roundMoney(trip.total_amount || 0);
+        row.revenue += tripMoneyParts(trip).total;
         row.commission += roundMoney(commissionAmount(trip));
     });
 
@@ -11043,7 +11043,7 @@ function tripInDateRange(when, startDate, endDate) {
 }
 
 function filterCompletedTripsForPeriod(trips, startDate, endDate) {
-    return (trips || []).filter(trip => isCompletedTrip(trip) && tripInDateRange(tripCompletionDate(trip), startDate, endDate));
+    return (trips || []).filter(trip => isCompletedTrip(trip) && tripInDateRange(tripFiscalDate(trip), startDate, endDate));
 }
 
 function filterBillableTripsForPeriod(trips, startDate, endDate) {
@@ -19767,12 +19767,12 @@ function analyticsMonthLabel(key) {
 function buildAnalyticsMonthlyTrend(trips) {
     const map = new Map();
     (trips || []).forEach(trip => {
-        const key = analyticsMonthKey(dateOnly(trip.departure_date) || tripCompletionDate(trip) || '');
+        const key = analyticsMonthKey(tripFiscalDate(trip));
         if (!key) return;
         if (!map.has(key)) map.set(key, { key, trips: 0, revenue: 0 });
         const row = map.get(key);
         row.trips += 1;
-        row.revenue += roundMoney(trip.total_amount || 0);
+        row.revenue += tripMoneyParts(trip).total;
     });
     return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
@@ -20017,7 +20017,7 @@ async function renderAnalyticsDashboard() {
     let totalRevenue = 0;
     let totalCommission = 0;
     inPeriod.forEach(trip => {
-        const revenue = roundMoney(trip.total_amount || 0);
+        const revenue = tripMoneyParts(trip).total;
         const commission = roundMoney(commissionAmount(trip));
         totalRevenue += revenue;
         totalCommission += commission;
@@ -20042,7 +20042,8 @@ async function renderAnalyticsDashboard() {
     if (totalTripsEl) totalTripsEl.textContent = inPeriod.length.toLocaleString('en-US');
     if (totalRevEl) totalRevEl.innerHTML = formatSAR(totalRevenue);
     if (totalCommEl) totalCommEl.innerHTML = formatSAR(totalCommission);
-    const truckList = [...trucks.values()].sort((a, b) => b.trips - a.trips || b.revenue - a.revenue).slice(0, 8);
+    const truckList = [...trucks.values()].sort((a, b) => b.trips - a.trips || b.revenue - a.revenue);
+    const truckTripList = truckList.slice(0, 8);
     const driverList = [...drivers.values()].sort((a, b) => b.trips - a.trips || b.commission - a.commission).slice(0, 8);
     const bestDriver = driverList[0];
 
@@ -20112,7 +20113,7 @@ async function renderAnalyticsDashboard() {
 
     destroyAnalyticsCharts();
     renderAnalyticsTrendChart(buildAnalyticsMonthlyTrend(inPeriod), showMoney);
-    upsertAnalyticsRankChart('truckTrips', 'analyticsTruckTripsChart', 'analyticsTruckTripsEmpty', truckList, x => x.trips, 'rgba(196,163,90,0.92)', v => tf('analytics.tripsCount', v));
+    upsertAnalyticsRankChart('truckTrips', 'analyticsTruckTripsChart', 'analyticsTruckTripsEmpty', truckTripList, x => x.trips, 'rgba(196,163,90,0.92)', v => tf('analytics.tripsCount', v));
     upsertAnalyticsRankChart('driverTrips', 'analyticsDriverTripsChart', 'analyticsDriverTripsEmpty', driverList, x => x.trips, 'rgba(37,99,235,0.9)', v => tf('analytics.tripsCount', v));
     if (showMoney) {
         upsertAnalyticsRankChart('truckRevenue', 'analyticsTruckRevenueChart', 'analyticsTruckRevenueEmpty', [...truckList].sort((a, b) => b.revenue - a.revenue), x => x.revenue, 'rgba(11,42,74,0.9)', v => formatMoney(v));
