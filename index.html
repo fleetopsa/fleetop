@@ -4233,6 +4233,10 @@
                         <input type="date" id="tripCollectionDate" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono">
                     </div>
                 </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.tripNotes">ملاحظات (اختياري)</label>
+                    <textarea id="tripNotes" rows="2" maxlength="500" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" data-i18n-placeholder="f.tripNotesPh" placeholder="ملاحظة تظهر في إدارة الرحلات"></textarea>
+                </div>
                 <div class="flex gap-2 pt-2">
                     <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-xl text-xs shadow-sm transition" data-i18n="f.saveTrip">حفظ الرحلة</button>
                     <button type="button" onclick="closeAddTripModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3 rounded-xl text-xs transition" data-i18n="ui.cancel">إلغاء</button>
@@ -4366,6 +4370,10 @@
                         <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.payDetail">نوع السداد</label>
                         <input type="text" id="editOtherDetail" maxlength="40" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" data-i18n-placeholder="ui.payDetailPh" placeholder="مثال: شيك">
                     </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.tripNotes">ملاحظات (اختياري)</label>
+                    <textarea id="editTripNotes" rows="2" maxlength="500" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" data-i18n-placeholder="f.tripNotesPh" placeholder="ملاحظة تظهر في إدارة الرحلات"></textarea>
                 </div>
                 <div class="flex gap-2 pt-2">
                     <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-xl text-xs shadow-sm transition" data-i18n="f.saveEdit">حفظ التعديل</button>
@@ -16597,6 +16605,8 @@ const I18N = {
         'hub.d.driverStatement': 'عمولات السائق المستحقة والمصروفة والرصيد',
         'util.plannedTrips': 'رحلة بتاريخ متوقع',
         'f.expectedArrival': 'تاريخ الوصول المتوقع (اختياري)',
+        'f.tripNotes': 'ملاحظات (اختياري)',
+        'f.tripNotesPh': 'ملاحظة تظهر في إدارة الرحلات',
         'fuel.driver': 'السائق (اختياري)',
         'fuel.driverAuto': 'تلقائي من الرحلات',
         'maint.odometer': 'قراءة العداد وقت الصيانة (كم) — اختياري',
@@ -17899,6 +17909,8 @@ const I18N = {
         'hub.d.driverStatement': 'Driver commissions earned, paid and balance',
         'util.plannedTrips': 'trips with expected date',
         'f.expectedArrival': 'Expected arrival date (optional)',
+        'f.tripNotes': 'Notes (optional)',
+        'f.tripNotesPh': 'Shown on the trips screen',
         'fuel.driver': 'Driver (optional)',
         'fuel.driverAuto': 'Auto from trips',
         'maint.odometer': 'Odometer at service (km) — optional',
@@ -21027,6 +21039,7 @@ function renderTripsTable(trips) {
                         <div class="font-bold text-slate-900">${escapeHtml(localizedName('client', tr.client_name))}</div>
                         <div class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot ml-1 text-amber-500"></i> ${tripRouteText(tr)}</div>
                         <div class="text-[10px] text-slate-400 font-mono">${tr.departure_date} (${tv(tr.trip_type || 'ذهاب')})</div>
+                        ${String(tr.notes || '').trim() ? `<div class="text-[11px] text-blue-600 font-semibold mt-1 whitespace-pre-wrap"><i class="fa-regular fa-note-sticky ml-1 text-blue-500"></i>${escapeHtml(String(tr.notes).trim())}</div>` : ''}
                     </td>
                     <td class="p-3.5 align-middle">
                         <div class="font-bold text-slate-800"><i class="fa-solid fa-truck ml-1 text-amber-500"></i> ${escapeHtml(plateLabel(tr.truck_plate))}</div>
@@ -21474,8 +21487,10 @@ function closeAddTripModal() {
         return;
     }
 
+    const trip_notes = String(document.getElementById('tripNotes')?.value || '').trim();
     const tripPayload = withCompany({
         trip_no, client_name, from_city, to_city, trip_type, departure_date, expected_arrival_date, truck_plate, driver_name, driver_commission,
+        notes: trip_notes || null,
         paid_amount, remaining_amount, status, payment_status,
         payment_method: paid_amount > 0 ? payment_method : null,
         collection_date: paid_amount > 0 ? collection_date : null,
@@ -21488,7 +21503,7 @@ function closeAddTripModal() {
     const error = tripWrite.error;
 
     if (!error) {
-        warnIfColumnsDropped(tripPayload, tripWrite.written, ['expected_arrival_date']);
+        warnIfColumnsDropped(tripPayload, tripWrite.written, ['expected_arrival_date', 'notes']);
         revealSuggestion('client', client_name);
         revealSuggestion('city', from_city);
         revealSuggestion('city', to_city);
@@ -21660,7 +21675,8 @@ function buildTripEditDiff(before, after, extraLines) {
         payment_method: currentLang === 'en' ? 'Payment method' : 'طريقة الدفع',
         collection_date: currentLang === 'en' ? 'Collection date' : 'تاريخ التحصيل',
         completion_date: currentLang === 'en' ? 'Completion date' : 'تاريخ الإنهاء',
-        expected_arrival_date: currentLang === 'en' ? 'Expected arrival' : 'تاريخ الوصول المتوقع'
+        expected_arrival_date: currentLang === 'en' ? 'Expected arrival' : 'تاريخ الوصول المتوقع',
+        notes: currentLang === 'en' ? 'Notes' : 'الملاحظات'
     };
     const lines = [];
     Object.keys(labels).forEach((key) => {
@@ -21747,6 +21763,8 @@ async function openEditTripModal(tripNo) {
     document.getElementById('editDepartureDate').value = dateInputValue(trip.departure_date);
     const editExpected = document.getElementById('editExpectedArrivalDate');
     if (editExpected) editExpected.value = dateInputValue(trip.expected_arrival_date) || '';
+    const editNotes = document.getElementById('editTripNotes');
+    if (editNotes) editNotes.value = trip.notes || '';
     document.getElementById('editDriverCommission').value = trip.driver_commission == null || trip.driver_commission === '' ? '' : trip.driver_commission;
     document.getElementById('editPaidAmount').value = trip.paid_amount || 0;
     const savedMode = String(trip.vat_mode || 'inclusive').toLowerCase() === 'exclusive' ? 'exclusive' : 'inclusive';
@@ -21878,8 +21896,10 @@ async function saveEditTrip(e) {
     }
 
     const vatPayload = tripVatPayloadFromBreakdown(amountParts);
+    const trip_notes = String(document.getElementById('editTripNotes')?.value || '').trim();
     const editPayload = {
         client_name, from_city, to_city, trip_type, departure_date, expected_arrival_date, truck_plate, driver_name,
+        notes: trip_notes || null,
         driver_commission, paid_amount, remaining_amount, payment_status,
         payment_method, collection_date,
         ...vatPayload
@@ -21895,7 +21915,7 @@ async function saveEditTrip(e) {
         editPayload
     );
     const error = editWrite.error;
-    if (!error) warnIfColumnsDropped(editPayload, editWrite.written, ['expected_arrival_date']);
+    if (!error) warnIfColumnsDropped(editPayload, editWrite.written, ['expected_arrival_date', 'notes']);
 
     if (error) {
         alert(t('msg.editSaveFailedColon') + error.message);
