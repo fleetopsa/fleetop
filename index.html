@@ -137,6 +137,10 @@
         .chart-host--rank {
             min-height: 12.5rem;
         }
+        #truckProfitSection .profit-chart-host {
+            width: 100%;
+            min-height: 12.5rem;
+        }
         @media (max-width: 767px) {
             #chartsSection .chart-card,
             #fuelReportSection .chart-card {
@@ -1388,6 +1392,13 @@
         </div>
         
         <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+            <div id="savedCompanyWrap" class="hidden">
+                <label class="block text-xs font-bold mb-1" style="color:#e8d5a3" data-i18n="login.savedCompany">شركة محفوظة</label>
+                <select id="savedCompanyPick" onchange="applySavedCompanyPick()" class="w-full p-3 rounded-xl outline-none text-sm text-white font-mono" style="background:rgba(255,255,255,0.08);border:1px solid rgba(196,163,90,0.35);">
+                    <option value="" data-i18n="login.savedCompanyPh">اختر شركة محفوظة أو اكتب معرفاً آخر</option>
+                </select>
+                <p class="text-[10px] font-bold mt-1" style="color:#c4a35a" data-i18n="login.savedCompanyHint">يُحفظ المعرف بعد كل دخول. لاختيار شركة أخرى استبدلها من القائمة دون إعادة الكتابة.</p>
+            </div>
             <div>
                 <label class="block text-xs font-bold mb-1" style="color:#e8d5a3" data-i18n="login.companyCode">معرف الشركة</label>
                 <input type="text" id="companyCodeInput" name="company_code" autocomplete="organization" required inputmode="numeric" class="w-full p-3 rounded-xl outline-none text-sm text-white placeholder:text-white/40 font-mono" style="background:rgba(255,255,255,0.08);border:1px solid rgba(196,163,90,0.35);" data-i18n-placeholder="login.companyCodePh" placeholder="مثال: 7012345678">
@@ -2522,7 +2533,7 @@
 
 <main id="truckProfitSection" class="hidden px-3 sm:px-6 md:px-8 pt-3 pb-6 md:pb-8 flex flex-col flex-grow overflow-y-auto min-w-0">
     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-4 no-print">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
             <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.fromDate">من تاريخ</label>
                 <input type="date" id="profitStartDate" onchange="generateTruckProfitReport()" class="w-full h-10 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
@@ -2535,6 +2546,13 @@
                 <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.truck">الشاحنة</label>
                 <select id="profitTruckFilter" onchange="generateTruckProfitReport()" class="w-full h-10 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                     <option value="" data-i18n="ui.allTrucks">جميع الشاحنات</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="profit.compare">المقارنة</label>
+                <select id="profitCompareMode" onchange="generateTruckProfitReport()" class="w-full h-10 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                    <option value="month" data-i18n="profit.compareMonth">شهري ضمن الفترة</option>
+                    <option value="year" data-i18n="profit.compareYear">سنوي — كل الأعوام</option>
                 </select>
             </div>
         </div>
@@ -2610,14 +2628,15 @@
         <h3 class="font-bold text-slate-900 text-sm mb-3 border-b pb-2 flex items-center">
             <i class="fa-solid fa-calendar-days text-amber-500 ml-2"></i> <span id="profitMonthlyTitle" data-i18n="profit.monthlyTitle">ربحية الشاحنات شهرياً</span>
         </h3>
-        <div class="no-print relative" style="height:260px">
+        <p id="profitCompareHint" class="hidden text-[11px] text-slate-500 mb-2"></p>
+        <div class="chart-host profit-chart-host no-print">
             <canvas id="profitMonthlyChart" aria-label="monthly profit chart"></canvas>
             <div id="profitMonthlyChartEmpty" class="hidden text-xs text-slate-400 py-10 text-center" data-i18n="profit.noData">لا توجد بيانات</div>
         </div>
         <div class="overflow-x-auto mt-3">
             <table class="w-full text-right text-xs text-slate-700">
                 <thead class="bg-slate-800 text-slate-200"><tr>
-                    <th class="p-2.5 rounded-r-xl" data-i18n="th.month">الشهر</th><th class="p-2.5" data-i18n="th.completedTrips">الرحلات</th><th class="p-2.5" data-i18n="ui.totalRevenue">الإيراد</th><th class="p-2.5" data-i18n="profit.fuelCost">الوقود</th><th class="p-2.5" data-i18n="profit.commCost">العمولات</th><th class="p-2.5" data-i18n="profit.maintCost">الصيانة</th><th class="p-2.5" data-i18n="profit.operating">الربح التشغيلي</th><th class="p-2.5" data-i18n="profit.margin">الهامش %</th><th class="p-2.5 rounded-l-xl" data-i18n="th.profitChange">تغير الربح</th>
+                    <th id="profitBucketHead" class="p-2.5 rounded-r-xl" data-i18n="th.month">الشهر</th><th class="p-2.5" data-i18n="th.completedTrips">الرحلات</th><th class="p-2.5" data-i18n="ui.totalRevenue">الإيراد</th><th class="p-2.5" data-i18n="profit.fuelCost">الوقود</th><th class="p-2.5" data-i18n="profit.commCost">العمولات</th><th class="p-2.5" data-i18n="profit.maintCost">الصيانة</th><th class="p-2.5" data-i18n="profit.operating">الربح التشغيلي</th><th class="p-2.5" data-i18n="profit.margin">الهامش %</th><th class="p-2.5 rounded-l-xl" data-i18n="th.profitChange">تغير الربح</th>
                 </tr></thead>
                 <tbody id="profitMonthlyTable" class="divide-y divide-slate-100"></tbody>
             </table>
@@ -2638,7 +2657,7 @@
             <i class="fa-solid fa-route text-amber-500 ml-2"></i> <span data-i18n="profit.routesTitle">ربحية المسارات (من مدينة إلى مدينة)</span>
         </h3>
         <p class="text-[11px] text-slate-500 mb-3 pb-2 border-b" data-i18n="profit.routesNote">العمولة مباشرة على الرحلة، أما الوقود والصيانة فتُوزَّع على رحلات كل شاحنة بحسب أيام الرحلة (تقديري).</p>
-        <div class="no-print relative" style="height:280px">
+        <div class="chart-host profit-chart-host profit-chart-host--routes no-print">
             <canvas id="profitRouteChart" aria-label="route profit chart"></canvas>
             <div id="profitRouteChartEmpty" class="hidden text-xs text-slate-400 py-10 text-center" data-i18n="profit.noData">لا توجد بيانات</div>
         </div>
@@ -7431,9 +7450,67 @@ async function completeAuthLogin(username, password, companyCode, errorBoxId = '
         return false;
     }
     localStorage.setItem('fleetop_company_code', code);
+    rememberCompanyLogin(code, profile.company_name || '', username);
     openSession(profile);
     await logLoginActivity(profile, 'login');
     return true;
+}
+
+const SAVED_COMPANIES_KEY = 'fleetop_saved_companies';
+
+function readSavedCompanies() {
+    try {
+        const list = JSON.parse(localStorage.getItem(SAVED_COMPANIES_KEY) || '[]');
+        return Array.isArray(list) ? list.filter(row => row && row.code) : [];
+    } catch (err) {
+        return [];
+    }
+}
+
+function rememberCompanyLogin(code, name, username) {
+    const normalized = normalizeCompanyCode(code);
+    if (!normalized || normalized === PLATFORM_COMPANY_CODE) return;
+    const list = readSavedCompanies().filter(row => normalizeCompanyCode(row.code) !== normalized);
+    list.unshift({
+        code: normalized,
+        name: String(name || '').trim(),
+        username: String(username || '').trim()
+    });
+    localStorage.setItem(SAVED_COMPANIES_KEY, JSON.stringify(list.slice(0, 8)));
+    renderSavedCompanies(normalized);
+}
+
+function renderSavedCompanies(selectedCode) {
+    const wrap = document.getElementById('savedCompanyWrap');
+    const select = document.getElementById('savedCompanyPick');
+    if (!wrap || !select) return;
+    let list = readSavedCompanies();
+    if (!list.length) {
+        const legacy = normalizeCompanyCode(localStorage.getItem('fleetop_company_code') || '');
+        if (legacy && legacy !== PLATFORM_COMPANY_CODE) {
+            list = [{ code: legacy, name: localStorage.getItem('fleetop_company_name') || '', username: '' }];
+            localStorage.setItem(SAVED_COMPANIES_KEY, JSON.stringify(list));
+        }
+    }
+    const current = normalizeCompanyCode(selectedCode || document.getElementById('companyCodeInput')?.value || '');
+    wrap.classList.toggle('hidden', list.length === 0);
+    const placeholder = `<option value="">${escapeHtml(t('login.savedCompanyPh'))}</option>`;
+    select.innerHTML = placeholder + list.map(row => {
+        const label = row.name ? `${row.name} · ${row.code}` : row.code;
+        return `<option value="${escapeHtml(row.code)}">${escapeHtml(label)}</option>`;
+    }).join('');
+    if (current && list.some(row => row.code === current)) select.value = current;
+}
+
+function applySavedCompanyPick() {
+    const code = document.getElementById('savedCompanyPick')?.value || '';
+    if (!code) return;
+    const row = readSavedCompanies().find(item => item.code === code);
+    const codeInput = document.getElementById('companyCodeInput');
+    const userInput = document.getElementById('usernameInput');
+    if (codeInput) codeInput.value = code;
+    if (userInput && row?.username) userInput.value = row.username;
+    document.getElementById('passwordInput')?.focus();
 }
 
 async function handleLogin(e) {
@@ -7765,6 +7842,7 @@ function resetFiltersForScreen(tabId) {
         setFilterValue('profitStartDate', '');
         setFilterValue('profitEndDate', '');
         setFilterValue('profitTruckFilter', '');
+        setFilterValue('profitCompareMode', 'month');
         return;
     }
     if (id === 'commissionReportSection' || id === 'commissionPayoutSection') {
@@ -10100,7 +10178,11 @@ function drawReportChart(canvasId, config) {
     const ok = !!config && typeof Chart !== 'undefined';
     canvas.classList.toggle('hidden', !ok);
     if (empty) empty.classList.toggle('hidden', ok);
-    if (ok) reportChartRegistry[canvasId] = new Chart(canvas.getContext('2d'), config);
+    if (ok) {
+        const chart = new Chart(canvas.getContext('2d'), config);
+        reportChartRegistry[canvasId] = chart;
+        requestAnimationFrame(() => { try { chart.resize(); } catch (e) {} });
+    }
 }
 
 function dayNumber(value) {
@@ -10157,7 +10239,7 @@ function pctText(value, digits = 1) {
     return value == null || !Number.isFinite(value) ? '—' : `${value.toFixed(digits)}%`;
 }
 
-async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selectedTruck = '' } = {}) {
+async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selectedTruck = '', compareMode = 'month' } = {}) {
     const [tripsRes, fuelRes, maintRes, trucksRes] = await Promise.all([
         fetchAllRows(client.from('trips').select('*')),
         fetchAllRows(scopeFuelQuery(client.from('fuel_logs').select('*'))),
@@ -10172,6 +10254,12 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     const plateOf = (trip) => String(trip.truck_plate || trip.truck || '').trim();
     const today = dayNumber(todayDateInput());
 
+    const compare = compareMode === 'year' ? 'year' : 'month';
+    const bucketOfDate = (value) => {
+        const day = dateOnly(value);
+        if (!/^\d{4}/.test(day)) return '';
+        return compare === 'year' ? day.slice(0, 4) : day.slice(0, 7);
+    };
     const completed = filterCompletedTripsForPeriod(allTrips, startDate, endDate)
         .filter(trip => !selectedTruck || plateOf(trip) === selectedTruck);
 
@@ -10203,13 +10291,9 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
         const row = ensure(plate);
         const revenue = tripMoneyParts(trip).total;
         const commission = roundMoney(commissionAmount(trip));
-        const month = monthKeyOf(tripFiscalDate(trip));
         row.trips += 1;
         row.revenue += revenue;
         row.commission += commission;
-        bumpMonth(month, plate, 'trips', 1);
-        bumpMonth(month, plate, 'revenue', revenue);
-        bumpMonth(month, plate, 'commission', commission);
     });
 
     fuelRows.forEach((row) => {
@@ -10217,18 +10301,37 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
         const plate = String(row.truck_plate || '').trim();
         if (!plate || (selectedTruck && plate !== selectedTruck)) return;
         if (!tripInDateRange(row.fill_date, startDate, endDate)) return;
-        const amount = fuelNum(row.amount);
-        ensure(plate).fuel += amount;
-        bumpMonth(monthKeyOf(row.fill_date), plate, 'fuel', amount);
+        ensure(plate).fuel += fuelNum(row.amount);
     });
 
     maintRows.forEach((row) => {
         const plate = String(row.vehicle_plate || '').trim();
         if (!plate || (selectedTruck && plate !== selectedTruck)) return;
         if (!tripInDateRange(row.service_date, startDate, endDate)) return;
-        const amount = parseFloat(row.cost) || 0;
-        ensure(plate).maintenance += amount;
-        bumpMonth(monthKeyOf(row.service_date), plate, 'maintenance', amount);
+        ensure(plate).maintenance += parseFloat(row.cost) || 0;
+    });
+
+    const bucketTrips = (compare === 'year' ? filterCompletedTripsForPeriod(allTrips, '', '') : completed)
+        .filter(trip => !selectedTruck || plateOf(trip) === selectedTruck);
+    bucketTrips.forEach((trip) => {
+        const plate = plateOf(trip) || '—';
+        const bucket = bucketOfDate(tripFiscalDate(trip));
+        bumpMonth(bucket, plate, 'trips', 1);
+        bumpMonth(bucket, plate, 'revenue', tripMoneyParts(trip).total);
+        bumpMonth(bucket, plate, 'commission', roundMoney(commissionAmount(trip)));
+    });
+    fuelRows.forEach((row) => {
+        if (isFuelBaselineRow(row)) return;
+        const plate = String(row.truck_plate || '').trim();
+        if (!plate || (selectedTruck && plate !== selectedTruck)) return;
+        if (compare !== 'year' && !tripInDateRange(row.fill_date, startDate, endDate)) return;
+        bumpMonth(bucketOfDate(row.fill_date), plate, 'fuel', fuelNum(row.amount));
+    });
+    maintRows.forEach((row) => {
+        const plate = String(row.vehicle_plate || '').trim();
+        if (!plate || (selectedTruck && plate !== selectedTruck)) return;
+        if (compare !== 'year' && !tripInDateRange(row.service_date, startDate, endDate)) return;
+        bumpMonth(bucketOfDate(row.service_date), plate, 'maintenance', parseFloat(row.cost) || 0);
     });
 
     const rows = [...byPlate.values()]
@@ -10412,6 +10515,7 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
 
     return {
         rows,
+        compare,
         monthly: monthlyRows,
         matrix,
         routes,
@@ -10431,19 +10535,40 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     };
 }
 
+function sizeProfitChartHosts() {
+    document.querySelectorAll('#truckProfitSection .profit-chart-host').forEach((host) => {
+        const width = host.clientWidth || 0;
+        if (width < 40) return;
+        const routes = host.classList.contains('profit-chart-host--routes');
+        const ratio = routes ? 0.22 : 0.18;
+        const cap = routes ? 280 : 240;
+        host.style.height = Math.round(Math.min(Math.max(width * ratio, 200), cap)) + 'px';
+    });
+}
+
 function renderTruckProfitExtras(analysis, selectedTruck) {
+    sizeProfitChartHosts();
     const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    const yearly = analysis.compare === 'year';
+    const bucketLabel = (key) => yearly ? String(key) : reportMonthLabel(key);
+    const titleKey = yearly ? 'profit.yearlyTitle' : 'profit.monthlyTitle';
+    setText('profitMonthlyTitle', selectedTruck ? `${t(titleKey)} — ${plateLabel(selectedTruck)}` : `${t(titleKey)} — ${t('profit.fleetTotal')}`);
+    setText('profitBucketHead', yearly ? t('th.year') : t('th.month'));
+    const compareHint = document.getElementById('profitCompareHint');
+    if (compareHint) {
+        compareHint.textContent = yearly ? t('profit.yearHint') : '';
+        compareHint.classList.toggle('hidden', !yearly);
+    }
     const tone = (v) => (v < -0.009 ? 'text-rose-700' : 'text-emerald-700');
     const noData = (cols) => `<tr><td colspan="${cols}" class="text-center p-6 text-slate-400">${escapeHtml(t('profit.noData'))}</td></tr>`;
     const compact = isCompactChartsViewport();
 
     // ----- monthly -----
     const monthly = analysis.monthly || [];
-    setText('profitMonthlyTitle', selectedTruck ? `${t('profit.monthlyTitle')} — ${selectedTruck}` : `${t('profit.monthlyTitle')} — ${t('profit.fleetTotal')}`);
     setHtml('profitMonthlyTable', monthly.length ? monthly.map((m) => `
         <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-bold text-slate-900">${escapeHtml(reportMonthLabel(m.month))}</td>
+            <td class="p-2.5 font-bold text-slate-900">${escapeHtml(bucketLabel(m.month))}</td>
             <td class="p-2.5 font-mono">${m.trips.toLocaleString('en-US')}</td>
             <td class="p-2.5 font-mono font-bold">${formatSAR(m.revenue)}</td>
             <td class="p-2.5 font-mono">${formatSAR(m.fuel)}</td>
@@ -10459,10 +10584,10 @@ function renderTruckProfitExtras(analysis, selectedTruck) {
         return {
             type: 'bar',
             data: {
-                labels: monthly.map(m => reportMonthLabel(m.month)),
+                labels: monthly.map(m => bucketLabel(m.month)),
                 datasets: [
-                    { type: 'bar', label: t('ui.totalRevenue'), data: monthly.map(m => m.revenue), backgroundColor: 'rgba(11,42,74,0.88)', borderRadius: 5, maxBarThickness: 26 },
-                    { type: 'bar', label: t('profit.totalCosts'), data: monthly.map(m => m.costs), backgroundColor: 'rgba(196,163,90,0.9)', borderRadius: 5, maxBarThickness: 26 },
+                    { type: 'bar', label: t('ui.totalRevenue'), data: monthly.map(m => m.revenue), backgroundColor: 'rgba(11,42,74,0.88)', borderRadius: 5, maxBarThickness: monthly.length <= 6 ? 72 : 40 },
+                    { type: 'bar', label: t('profit.totalCosts'), data: monthly.map(m => m.costs), backgroundColor: 'rgba(196,163,90,0.9)', borderRadius: 5, maxBarThickness: monthly.length <= 6 ? 72 : 40 },
                     { type: 'line', label: t('profit.operating'), data: monthly.map(m => m.profit), borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, tension: 0.3, pointRadius: 3 }
                 ]
             },
@@ -10476,7 +10601,7 @@ function renderTruckProfitExtras(analysis, selectedTruck) {
     const showMatrix = !selectedTruck && months.length > 0 && analysis.matrix.size > 0;
     if (matrixWrap) matrixWrap.classList.toggle('hidden', !showMatrix);
     if (showMatrix) {
-        setHtml('profitMatrixHead', `<tr><th class="p-2 rounded-r-xl">${escapeHtml(t('th.plate'))}</th>${months.map(m => `<th class="p-2">${escapeHtml(reportMonthLabel(m))}</th>`).join('')}<th class="p-2 rounded-l-xl">${escapeHtml(t('th.total'))}</th></tr>`);
+        setHtml('profitMatrixHead', `<tr><th class="p-2 rounded-r-xl">${escapeHtml(t('th.plate'))}</th>${months.map(m => `<th class="p-2">${escapeHtml(bucketLabel(m))}</th>`).join('')}<th class="p-2 rounded-l-xl">${escapeHtml(t('th.total'))}</th></tr>`);
         const plates = [...analysis.matrix.entries()]
             .map(([plate, pm]) => ({ plate, pm, total: months.reduce((s, m) => s + (pm.get(m) || 0), 0) }))
             .sort((a, b) => b.total - a.total);
@@ -10957,7 +11082,8 @@ async function generateTruckProfitReport() {
         const startDate = document.getElementById('profitStartDate')?.value || '';
         const endDate = document.getElementById('profitEndDate')?.value || '';
         const selectedTruck = document.getElementById('profitTruckFilter')?.value || '';
-        const analysis = await buildTruckProfitAnalysis({ startDate, endDate, selectedTruck });
+        const compareMode = document.getElementById('profitCompareMode')?.value === 'year' ? 'year' : 'month';
+        const analysis = await buildTruckProfitAnalysis({ startDate, endDate, selectedTruck, compareMode });
         const rows = analysis.rows;
         const summary = summarizeTruckProfitRows(rows);
         renderTruckProfitExtras(analysis, selectedTruck);
@@ -11019,6 +11145,7 @@ async function resetTruckProfitFilters() {
     setFilterValue('profitStartDate', '');
     setFilterValue('profitEndDate', '');
     setFilterValue('profitTruckFilter', '');
+    setFilterValue('profitCompareMode', 'month');
     await generateTruckProfitReport();
 }
 
@@ -13199,6 +13326,10 @@ function refreshChartsForViewportChange() {
         });
         try { fuelSpendChart?.resize?.(); } catch (e) {}
         try { fuelConsumptionChart?.resize?.(); } catch (e) {}
+        if (typeof sizeProfitChartHosts === 'function') sizeProfitChartHosts();
+        Object.values(reportChartRegistry || {}).forEach(ch => {
+            try { ch?.resize?.(); } catch (e) {}
+        });
         return;
     }
     _chartsCompactFlag = next;
@@ -13206,13 +13337,19 @@ function refreshChartsForViewportChange() {
     const fuelOpen = !document.getElementById('fuelReportSection')?.classList.contains('hidden');
     if (chartsOpen && typeof renderAnalyticsDashboard === 'function') renderAnalyticsDashboard();
     if (fuelOpen && typeof renderFuelReportView === 'function') renderFuelReportView();
+    if (typeof sizeProfitChartHosts === 'function') sizeProfitChartHosts();
+    Object.values(reportChartRegistry || {}).forEach(ch => {
+        try { ch?.resize?.(); } catch (e) {}
+    });
 }
 
 if (typeof window !== 'undefined') {
-    window.addEventListener('resize', () => {
+    const queueChartResize = () => {
         clearTimeout(_chartsResizeTimer);
         _chartsResizeTimer = setTimeout(refreshChartsForViewportChange, 180);
-    });
+    };
+    window.addEventListener('resize', queueChartResize);
+    window.addEventListener('orientationchange', queueChartResize);
 }
 
 function fuelChartDefaults() {
@@ -16158,6 +16295,9 @@ const I18N = {
         'login.companyCode': 'معرف الشركة',
         'login.companyCodePh': 'مثال: 7012345678',
         'login.companyCodeHint': 'الرقم الوطني الموحد للمنشأة — 10 أرقام ويبدأ بـ 7',
+        'login.savedCompany': 'شركة محفوظة',
+        'login.savedCompanyPh': 'اختر شركة محفوظة أو اكتب معرفاً آخر',
+        'login.savedCompanyHint': 'يُحفظ المعرف بعد كل دخول. لاختيار شركة أخرى استبدلها من القائمة دون إعادة الكتابة.',
         'login.companyCodeRequired': 'أدخل معرف الشركة.',
         'login.companyCodeShort': 'معرف الشركة يجب أن يكون 3 أحرف/أرقام على الأقل.',
         'login.companyCodeUnifiedInvalid': 'معرف الشركة يجب أن يكون الرقم الوطني الموحد: 10 أرقام ويبدأ بـ 7.',
@@ -16515,9 +16655,15 @@ const I18N = {
         'msg.expectedBeforeDeparture': 'تاريخ الوصول المتوقع لا يمكن أن يسبق تاريخ المغادرة.',
         'msg.newColumnMissing': 'تم الحفظ لكن حقلاً جديداً لم يُحفظ لأن عموده غير موجود في قاعدة البيانات. نفّذ ملف fleetop-analytics-fields-patch.sql في Supabase.',
         'th.month': 'الشهر',
+        'th.year': 'العام',
         'th.profitChange': 'تغير الربح',
         'th.total': 'الإجمالي',
         'profit.monthlyTitle': 'ربحية الشاحنات شهرياً',
+        'profit.yearlyTitle': 'ربحية الشاحنات سنوياً',
+        'profit.compare': 'المقارنة',
+        'profit.compareMonth': 'شهري ضمن الفترة',
+        'profit.compareYear': 'سنوي — كل الأعوام',
+        'profit.yearHint': 'المقارنة السنوية تشمل كل الأعوام المسجلة. بطاقات الإجمالي وجدول الشاحنات يبقيان على الفترة المحددة أعلاه.',
         'profit.fleetTotal': 'إجمالي الأسطول',
         'profit.matrixTitle': 'صافي الربح: شاحنة × شهر (آخر 12 شهراً)',
         'profit.noData': 'لا توجد بيانات في هذه الفترة',
@@ -17454,6 +17600,9 @@ const I18N = {
         'login.companyCode': 'Company ID',
         'login.companyCodePh': 'Example: 7012345678',
         'login.companyCodeHint': 'Unified national number — 10 digits starting with 7',
+        'login.savedCompany': 'Saved company',
+        'login.savedCompanyPh': 'Choose a saved company or type another code',
+        'login.savedCompanyHint': 'The code is saved after each login. Pick another company from the list instead of typing it again.',
         'login.companyCodeRequired': 'Enter the company ID.',
         'login.companyCodeShort': 'Company ID must be at least 3 characters.',
         'login.companyCodeUnifiedInvalid': 'Company ID must be the unified national number: 10 digits starting with 7.',
@@ -17811,9 +17960,15 @@ const I18N = {
         'msg.expectedBeforeDeparture': 'Expected arrival cannot be before the departure date.',
         'msg.newColumnMissing': 'Saved, but a new field was not stored because its column is missing. Run fleetop-analytics-fields-patch.sql in Supabase.',
         'th.month': 'Month',
+        'th.year': 'Year',
         'th.profitChange': 'Profit change',
         'th.total': 'Total',
         'profit.monthlyTitle': 'Monthly truck profitability',
+        'profit.yearlyTitle': 'Yearly truck profitability',
+        'profit.compare': 'Comparison',
+        'profit.compareMonth': 'Monthly within the period',
+        'profit.compareYear': 'Yearly — all years',
+        'profit.yearHint': 'The yearly comparison includes every recorded year. The totals and the truck table stay on the dates selected above.',
         'profit.fleetTotal': 'Fleet total',
         'profit.matrixTitle': 'Net profit: truck × month (last 12 months)',
         'profit.noData': 'No data for this period',
@@ -18873,6 +19028,7 @@ function setAppLang(lang) {
     document.documentElement.lang = currentLang === 'ar' ? 'ar' : 'en';
     document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
     applyI18n();
+    if (typeof renderSavedCompanies === 'function') renderSavedCompanies();
     syncLangSwitch();
     if (typeof paintDashboardExpiryAlerts === 'function') paintDashboardExpiryAlerts();
     setPageHeader(currentNavTab);
@@ -22940,6 +23096,9 @@ async function loadUsers(options = {}) {
             const savedCode = isSuperAdminUser(loggingOutUser) ? '' : (localStorage.getItem('fleetop_company_code') || '');
             const codeInput = document.getElementById('companyCodeInput');
             if (codeInput) codeInput.value = savedCode;
+            if (typeof renderSavedCompanies === 'function') renderSavedCompanies(savedCode);
+            const savedUser = readSavedCompanies().find(row => row.code === normalizeCompanyCode(savedCode));
+            if (savedUser?.username) document.getElementById('usernameInput').value = savedUser.username;
             if (typeof switchAuthTab === 'function') switchAuthTab('login');
             setLoginBusy(false);
             const focusEl = codeInput && !codeInput.value ? codeInput : document.getElementById('usernameInput');
@@ -22980,6 +23139,11 @@ async function loadUsers(options = {}) {
                 const savedCode = localStorage.getItem('fleetop_company_code') || '';
                 const codeInput = document.getElementById('companyCodeInput');
                 if (codeInput && savedCode) codeInput.value = savedCode;
+                if (typeof renderSavedCompanies === 'function') renderSavedCompanies(savedCode);
+                const savedUser = readSavedCompanies().find(row => row.code === normalizeCompanyCode(savedCode));
+                if (savedUser?.username && document.getElementById('usernameInput')) {
+                    document.getElementById('usernameInput').value = savedUser.username;
+                }
             } catch (err) {}
             restoreSession();
             ['loginForm', 'registerForm'].forEach((id) => {
