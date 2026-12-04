@@ -46,6 +46,16 @@
         input[type="radio"] {
             accent-color: var(--brand-gold);
         }
+        /* إخفاء أسهم الزيادة والنقصان حتى لا يتغيّر الرقم مع تمرير الماوس */
+        input[type="number"] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
         html[lang="en"] body { font-family: 'Inter', 'Cairo', sans-serif; }
         .truck-cards-few { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
         .truck-cards-many {
@@ -9158,6 +9168,15 @@ function openCompleteModal(tripNo, truckPlate, driverName, totalAmount, paidAmou
     if (completeModal) completeModal.classList.remove('hidden');
     setCompleteTripBusy(false);
 }
+
+// تمرير عجلة الماوس فوق خانة رقم مركّزة لا يغيّر القيمة؛ يُكتب الرقم يدوياً
+document.addEventListener('wheel', (event) => {
+    const el = event.target;
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+    if (document.activeElement !== el) return;
+    event.preventDefault();
+    el.blur();
+}, { capture: true, passive: false });
 
 // إضافة مراقبة لمربع المبلغ لتفريغ الحقول تلقائياً إذا أصبح المبلغ صفر
 document.addEventListener('DOMContentLoaded', () => {
