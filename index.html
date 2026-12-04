@@ -2879,8 +2879,8 @@
                         <th class="p-3" data-i18n="th.tripNo">رقم الرحلة</th>
                         <th class="p-3" data-i18n="th.clientName">اسم العميل</th>
                         <th class="p-3" data-i18n="stmt.details">التفاصيل</th>
-                        <th class="p-3" data-i18n="stmt.earnedCol">مستحق</th>
-                        <th class="p-3" data-i18n="stmt.paidCol">مصروف</th>
+                        <th class="p-3" data-i18n="stmt.earnedCol">المستحق</th>
+                        <th class="p-3" data-i18n="stmt.paidCol">المدفوع</th>
                         <th class="p-3 rounded-l-xl" data-i18n="stmt.balance">الرصيد</th>
                     </tr>
                 </thead>
@@ -8021,7 +8021,7 @@ async function generateCommissionReport() {
         });
         const earned = activeTrips.reduce((sum, trip) => sum + commissionAmount(trip), 0);
         const paid = payouts.reduce((sum, trip) => sum + commissionAmount(trip), 0);
-        const openingMap = (startDate && !selectedTruck) ? commissionOpeningByDriver(trips || [], startDate) : new Map();
+        const openingMap = new Map();
         const openingTotal = roundMoney([...openingMap.values()].reduce((sum, v) => sum + v, 0));
         const earnedEl = document.getElementById('commTotalAmountDisplay');
         const paidEl = document.getElementById('commPaidDisplay');
@@ -9915,14 +9915,14 @@ function statementTypeBadge(kind) {
     return `<span class="${tone} border px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap">${escapeHtml(t(key))}</span>`;
 }
 
-function renderStatementRows(tbody, ledger, startDate) {
+function renderStatementRows(tbody, ledger, startDate, openingLabelKey) {
     if (!tbody) return;
     const money = (value) => (value > 0.009 || value < -0.009 ? formatSAR(value) : '<span class="text-slate-300">—</span>');
     const out = [];
     if (startDate || Math.abs(ledger.opening) > 0.009) {
         out.push(`<tr class="bg-slate-50">
             <td class="p-3 font-mono text-slate-500">${escapeHtml(startDate || '—')}</td>
-            <td class="p-3 font-bold text-slate-700" colspan="5">${escapeHtml(t('stmt.broughtForward'))}</td>
+            <td class="p-3 font-bold text-slate-700" colspan="5">${escapeHtml(t(openingLabelKey || 'stmt.broughtForward'))}</td>
             <td class="p-3"></td>
             <td class="p-3 font-mono font-black text-slate-900">${formatSAR(ledger.opening)}</td>
         </tr>`);
@@ -10125,7 +10125,7 @@ async function generateDriverStatement() {
         paintStatementPrintTotals('ds', driverName, startDate, endDate, values, {
             dsPrintEarned: ledger.debit, dsPrintPaid: ledger.credit, dsPrintClosing: ledger.closing
         });
-        renderStatementRows(tbody, ledger, startDate);
+        renderStatementRows(tbody, ledger, startDate, 'stmt.priorPeriod');
     } catch (err) {
         console.error('driver statement:', err);
         if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="text-center p-8 text-rose-500">${escapeHtml(t('stmt.loadError'))}</td></tr>`;
@@ -12486,31 +12486,6 @@ function receivablePeriodCopies(trips, startDate, endDate) {
         });
     });
     return out;
-}
-
-/** رصيد العمولة الافتتاحي لكل سائق = المستحق قبل بداية الفترة − المصروف قبلها */
-function commissionOpeningByDriver(trips, startDate) {
-    const map = new Map();
-    if (!startDate) return map;
-    (trips || []).forEach(trip => {
-        const name = String(trip?.driver_name || '').trim();
-        if (!name) return;
-        let delta = 0;
-        if (isCommissionPayout(trip)) {
-            const d = dateOnly(trip.departure_date) || dateOnly(trip.collection_date);
-            if (d && d < startDate) delta = -commissionAmount(trip);
-        } else if (isCommissionEarnedTrip(trip)) {
-            const d = tripCompletionDate(trip);
-            if (d && d < startDate) delta = commissionAmount(trip);
-        }
-        if (delta) map.set(name, (map.get(name) || 0) + delta);
-    });
-    [...map.keys()].forEach(name => {
-        const v = roundMoney(map.get(name));
-        if (Math.abs(v) < 0.009) map.delete(name);
-        else map.set(name, v);
-    });
-    return map;
 }
 
 async function setFiscalYearStatus(year, status) {
@@ -16913,8 +16888,8 @@ const I18N = {
         'stmt.details': 'التفاصيل',
         'stmt.debit': 'مدين',
         'stmt.credit': 'دائن',
-        'stmt.earnedCol': 'مستحق',
-        'stmt.paidCol': 'مصروف',
+        'stmt.earnedCol': 'المستحق',
+        'stmt.paidCol': 'المدفوع',
         'stmt.balance': 'الرصيد',
         'stmt.typeTrip': 'رحلة',
         'stmt.typePayment': 'دفعة سداد',
@@ -16922,6 +16897,7 @@ const I18N = {
         'stmt.typeCommission': 'عمولة رحلة',
         'stmt.typePayout': 'صرف عمولة',
         'stmt.broughtForward': 'رصيد مرحّل',
+        'stmt.priorPeriod': 'رصيد الفترة السابقة',
         'stmt.noEntries': 'لا توجد حركات في الفترة المحددة',
         'stmt.loadError': 'تعذر تحميل كشف الحساب',
         'stmt.clientBalanceHint': 'الرصيد الموجب = مبلغ مستحق على العميل للمنشأة، والسالب = رصيد مقدم للعميل.',
@@ -18219,7 +18195,7 @@ const I18N = {
         'stmt.details': 'Details',
         'stmt.debit': 'Debit',
         'stmt.credit': 'Credit',
-        'stmt.earnedCol': 'Earned',
+        'stmt.earnedCol': 'Due',
         'stmt.paidCol': 'Paid',
         'stmt.balance': 'Balance',
         'stmt.typeTrip': 'Trip',
@@ -18228,6 +18204,7 @@ const I18N = {
         'stmt.typeCommission': 'Trip commission',
         'stmt.typePayout': 'Commission payout',
         'stmt.broughtForward': 'Balance brought forward',
+        'stmt.priorPeriod': 'Previous period balance',
         'stmt.noEntries': 'No entries in the selected period',
         'stmt.loadError': 'Could not load the statement',
         'stmt.clientBalanceHint': 'Positive balance = amount the client owes you; negative = client credit.',
