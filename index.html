@@ -13151,7 +13151,7 @@ function fillTruckStatusOptions(kind, selected) {
     else select.value = '';
 }
 
-const MAINTENANCE_TYPES = ['ميكانيكا', 'كهرباء', 'هواء', 'غيار كفر جديد', 'بنشر', 'زيوت وفلاتر', 'فرامل', 'تكييف', 'سمكرة ودهان', 'أخرى'];
+const MAINTENANCE_TYPES = ['ميكانيكا', 'كهرباء', 'هواء', 'غيار كفر جديد', 'بنشر', 'زيوت وفلاتر', 'فرامل', 'تكييف', 'سمكرة ودهان', 'تغيير بطاريات', 'أخرى'];
 let currentMaintenanceMode = 'manage'; // manage | report
 const MAINT_INVOICE_BUCKET = 'maintenance-invoices';
 const MAINT_INVOICE_MAX = 8 * 1024 * 1024;
@@ -17427,6 +17427,7 @@ const I18N = {
         'v.فرامل': 'فرامل',
         'v.تكييف': 'تكييف',
         'v.سمكرة ودهان': 'سمكرة ودهان',
+        'v.تغيير بطاريات': 'تغيير بطاريات',
         'v.مركبة': 'مركبة',
         'v.سائق': 'سائق',
         'v.موظف': 'موظف',
@@ -18735,6 +18736,7 @@ const I18N = {
         'v.فرامل': 'Brakes',
         'v.تكييف': 'Air conditioning',
         'v.سمكرة ودهان': 'Body and paint',
+        'v.تغيير بطاريات': 'Battery replacement',
         'v.مركبة': 'Vehicle',
         'v.سائق': 'Driver',
         'v.سائق شاحنة': 'Truck driver',
