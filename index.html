@@ -10230,7 +10230,13 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     const allTrips = tripsRes.data || [];
     const fuelRows = fuelRes.error ? [] : (fuelRes.data || []);
     const maintRows = maintRes.error ? [] : (maintRes.data || []);
-    const cargoPlates = trucksRes.error ? [] : cargoTruckPlateList(trucksRes.data || []);
+    const truckRows = trucksRes.error ? [] : (trucksRes.data || []);
+    const cargoPlates = cargoTruckPlateList(truckRows);
+    const adminPlates = new Set(truckRows.filter(row => !isCargoTruck(row)).map(row => String(row.plate || '').trim()).filter(Boolean));
+    const countsInTruckProfit = (plate) => {
+        const key = String(plate || '').trim();
+        return !!key && !adminPlates.has(key);
+    };
     const plateOf = (trip) => String(trip.truck_plate || trip.truck || '').trim();
     const today = dayNumber(todayDateInput());
 
@@ -10241,6 +10247,7 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
         return compare === 'year' ? day.slice(0, 4) : day.slice(0, 7);
     };
     const completed = filterCompletedTripsForPeriod(allTrips, startDate, endDate)
+        .filter(trip => countsInTruckProfit(plateOf(trip)))
         .filter(trip => !selectedTruck || plateOf(trip) === selectedTruck);
 
     const byPlate = new Map();
@@ -10279,19 +10286,20 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     fuelRows.forEach((row) => {
         if (isFuelBaselineRow(row)) return;
         const plate = String(row.truck_plate || '').trim();
-        if (!plate || (selectedTruck && plate !== selectedTruck)) return;
+        if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (!tripInDateRange(row.fill_date, startDate, endDate)) return;
         ensure(plate).fuel += fuelNum(row.amount);
     });
 
     maintRows.forEach((row) => {
         const plate = String(row.vehicle_plate || '').trim();
-        if (!plate || (selectedTruck && plate !== selectedTruck)) return;
+        if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (!tripInDateRange(row.service_date, startDate, endDate)) return;
         ensure(plate).maintenance += parseFloat(row.cost) || 0;
     });
 
     const bucketTrips = (compare === 'year' ? filterCompletedTripsForPeriod(allTrips, '', '') : completed)
+        .filter(trip => countsInTruckProfit(plateOf(trip)))
         .filter(trip => !selectedTruck || plateOf(trip) === selectedTruck);
     bucketTrips.forEach((trip) => {
         const plate = plateOf(trip) || '—';
@@ -10303,13 +10311,13 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     fuelRows.forEach((row) => {
         if (isFuelBaselineRow(row)) return;
         const plate = String(row.truck_plate || '').trim();
-        if (!plate || (selectedTruck && plate !== selectedTruck)) return;
+        if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (compare !== 'year' && !tripInDateRange(row.fill_date, startDate, endDate)) return;
         bumpMonth(bucketOfDate(row.fill_date), plate, 'fuel', fuelNum(row.amount));
     });
     maintRows.forEach((row) => {
         const plate = String(row.vehicle_plate || '').trim();
-        if (!plate || (selectedTruck && plate !== selectedTruck)) return;
+        if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (compare !== 'year' && !tripInDateRange(row.service_date, startDate, endDate)) return;
         bumpMonth(bucketOfDate(row.service_date), plate, 'maintenance', parseFloat(row.cost) || 0);
     });
@@ -10385,7 +10393,7 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     allTrips.forEach((trip) => {
         if (!isOperationalTrip(trip)) return;
         const plate = plateOf(trip);
-        if (!plate || (selectedTruck && plate !== selectedTruck)) return;
+        if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         const span = tripSpan(trip, today);
         if (!span) return;
         if (!spansByPlate.has(plate)) spansByPlate.set(plate, []);
@@ -10968,15 +10976,22 @@ function finalizeTruckProfitRow(row) {
 }
 
 async function buildTruckProfitabilityRows({ startDate = '', endDate = '', selectedTruck = '' } = {}) {
-    const [tripsRes, fuelRes, maintRes] = await Promise.all([
+    const [tripsRes, fuelRes, maintRes, trucksRes] = await Promise.all([
         fetchAllRows(client.from('trips').select('*')),
         fetchAllRows(scopeFuelQuery(client.from('fuel_logs').select('*'))),
-        fetchAllRows(client.from('vehicle_maintenance').select('*'))
+        fetchAllRows(client.from('vehicle_maintenance').select('*')),
+        client.from('trucks').select('plate, vehicle_kind')
     ]);
     if (tripsRes.error) throw tripsRes.error;
     const fuelRows = fuelRes.error ? [] : (fuelRes.data || []);
     const maintRows = maintRes.error ? [] : (maintRes.data || []);
+    const adminPlates = new Set((trucksRes.error ? [] : (trucksRes.data || [])).filter(row => !isCargoTruck(row)).map(row => String(row.plate || '').trim()).filter(Boolean));
+    const countsInTruckProfit = (plate) => {
+        const key = String(plate || '').trim();
+        return !!key && !adminPlates.has(key);
+    };
     const completed = filterCompletedTripsForPeriod(tripsRes.data || [], startDate, endDate)
+        .filter(trip => countsInTruckProfit(trip.truck_plate || trip.truck))
         .filter(trip => !selectedTruck || String(trip.truck_plate || trip.truck || '').trim() === selectedTruck);
 
     const byPlate = new Map();
@@ -10997,7 +11012,7 @@ async function buildTruckProfitabilityRows({ startDate = '', endDate = '', selec
     (fuelRows || []).forEach((row) => {
         if (isFuelBaselineRow(row)) return;
         const plate = String(row.truck_plate || '').trim();
-        if (!plate) return;
+        if (!countsInTruckProfit(plate)) return;
         if (selectedTruck && plate !== selectedTruck) return;
         if (!tripInDateRange(row.fill_date, startDate, endDate)) return;
         ensure(plate).fuel += fuelNum(row.amount);
@@ -11005,7 +11020,7 @@ async function buildTruckProfitabilityRows({ startDate = '', endDate = '', selec
 
     (maintRows || []).forEach((row) => {
         const plate = String(row.vehicle_plate || '').trim();
-        if (!plate) return;
+        if (!countsInTruckProfit(plate)) return;
         if (selectedTruck && plate !== selectedTruck) return;
         if (!tripInDateRange(row.service_date, startDate, endDate)) return;
         ensure(plate).maintenance += parseFloat(row.cost) || 0;
