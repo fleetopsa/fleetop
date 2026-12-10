@@ -10788,23 +10788,31 @@ const PM_TYPES = [
     { type: 'غيار كفر جديد', km: 80000 }
 ];
 const PM_STORAGE_KEY = 'fleetop_pm_intervals';
+let pmIntervalSaved = null;
+
+function readPmIntervalStore() {
+    if (pmIntervalSaved) return pmIntervalSaved;
+    try { pmIntervalSaved = JSON.parse(localStorage.getItem(PM_STORAGE_KEY) || '{}') || {}; } catch (e) { pmIntervalSaved = {}; }
+    if (!pmIntervalSaved || typeof pmIntervalSaved !== 'object') pmIntervalSaved = {};
+    return pmIntervalSaved;
+}
 
 function pmIntervals() {
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(PM_STORAGE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
-    return PM_TYPES.map(p => ({ type: p.type, km: Number(saved[p.type]) > 0 ? Number(saved[p.type]) : p.km }));
+    const saved = readPmIntervalStore();
+    return PM_TYPES.map(p => ({ type: p.type, km: Number(saved[p.type]) > 0 ? Math.round(Number(saved[p.type])) : p.km }));
 }
 
 function savePmInterval(index, value) {
     const base = PM_TYPES[Number(index)];
     if (!base) return;
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(PM_STORAGE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
-    const n = Number(value);
-    if (n > 0) saved[base.type] = Math.round(n); else delete saved[base.type];
-    localStorage.setItem(PM_STORAGE_KEY, JSON.stringify(saved));
     clearTimeout(savePmInterval._timer);
-    // Only the cost-per-km / preventive section depends on the intervals, so skip the full report re-render.
+    const n = Math.round(Number(String(value ?? '').replace(/[^\d.]/g, '')));
+    if (!(n > 0)) return;
+    const saved = readPmIntervalStore();
+    if (Number(saved[base.type]) === n) return;
+    saved[base.type] = n;
+    pmIntervalSaved = saved;
+    try { localStorage.setItem(PM_STORAGE_KEY, JSON.stringify(saved)); } catch (e) { /* يبقى محفوظاً في الذاكرة */ }
     renderMaintenanceInsights(filterMaintenanceRows(maintenanceReportCache, 'maintRepVehicleFilter', 'maintRepTypeFilter'));
 }
 
@@ -10863,13 +10871,19 @@ function renderMaintenanceInsights(rows) {
     // --- preventive by odometer ---
     const intervals = pmIntervals();
     const settings = document.getElementById('maintPmSettings');
-    if (settings && !settings.contains(document.activeElement)) {
-        settings.innerHTML = intervals.map((p, i) => `
+    if (settings) {
+        const existing = [...settings.querySelectorAll('input[data-pm-index]')];
+        const same = existing.length === intervals.length && existing.every((input, i) => input.getAttribute('data-pm-type') === intervals[i].type);
+        if (!same) {
+            settings.innerHTML = intervals.map((p, i) => `
             <label class="flex items-center gap-2 text-[11px] font-bold text-slate-600">
                 <span>${escapeHtml(maintenanceTypeLabel(p.type))}</span>
-                <input type="number" min="1" step="500" value="${p.km}" oninput="savePmIntervalSoon(${i}, this.value)" onchange="savePmInterval(${i}, this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();savePmInterval(${i}, this.value);}" class="w-24 h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:border-amber-500">
+                <input type="text" inputmode="numeric" data-pm-index="${i}" data-pm-type="${escapeHtml(p.type)}" value="${p.km}" oninput="savePmIntervalSoon(${i}, this.value)" onchange="savePmInterval(${i}, this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();savePmInterval(${i}, this.value);}" class="w-24 h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:border-amber-500">
                 <span class="text-slate-400">${escapeHtml(t('rep.km'))}</span>
             </label>`).join('');
+        } else if (!settings.contains(document.activeElement)) {
+            existing.forEach((input, i) => { input.value = String(intervals[i].km); });
+        }
     }
     if (pmHead) {
         pmHead.innerHTML = `<tr><th class="p-2.5 rounded-r-xl">${escapeHtml(t('th.plate'))}</th><th class="p-2.5">${escapeHtml(t('maint.currentOdo'))}</th>${intervals.map(p => `<th class="p-2.5">${escapeHtml(maintenanceTypeLabel(p.type))}</th>`).join('')}</tr>`;
