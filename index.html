@@ -1782,6 +1782,9 @@
                             <button onclick="switchTab('trucks')" id="tabVehiclesBtn" data-nav="trucks" class="w-full text-start text-xs py-1.5 px-2 rounded-lg transition flex items-center">
                                 <i class="fa-solid fa-car-side ml-1.5" style="color:#c4a35a"></i> <span data-i18n="nav.vehicles">المركبات</span>
                             </button>
+                            <button onclick="switchTab('trailers')" id="tabTrailersBtn" data-nav="trailers" class="w-full text-start text-xs py-1.5 px-2 rounded-lg transition flex items-center">
+                                <i class="fa-solid fa-truck-ramp-box ml-1.5" style="color:#c4a35a"></i> <span data-i18n="nav.trailers">المقطورات</span>
+                            </button>
                             <button onclick="switchTab('employees')" id="tabStaffBtn" data-nav="employees" class="w-full text-start text-xs py-1.5 px-2 rounded-lg transition flex items-center">
                                 <i class="fa-solid fa-id-card-clip ml-1.5" style="color:#c4a35a"></i> <span data-i18n="nav.staff">الموظفين</span>
                             </button>
@@ -3012,6 +3015,66 @@
                     </div>
                 </div>
             </main>
+            <main id="trailersSection" class="hidden p-3 sm:p-6 md:p-8 flex flex-col flex-grow overflow-y-auto min-w-0">
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                    <div class="xl:col-span-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
+                        <h3 id="trailerFormTitle" class="font-bold text-slate-900 text-sm mb-4 flex items-center border-b border-slate-100 pb-3">
+                            <i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span data-i18n="trailer.add">إضافة مقطورة</span>
+                        </h3>
+                        <form onsubmit="saveTrailer(event)" class="space-y-3.5">
+                            <input type="hidden" id="trailerId">
+                            <input type="hidden" id="trailerOriginalNo">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="trailer.no">رقم المقطورة</label>
+                                <input type="text" id="trailerNo" required maxlength="40" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono" data-i18n-placeholder="trailer.noPh" placeholder="حسب ترقيم الشركة">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="trailer.type">نوع المقطورة</label>
+                                <select id="trailerType" required onchange="toggleTrailerTypeOther()" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"></select>
+                                <input type="text" id="trailerTypeOther" maxlength="40" class="hidden mt-2 w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" data-i18n-placeholder="trailer.typeOtherPh" placeholder="اكتب النوع">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="trailer.notes">ملاحظات (اختياري)</label>
+                                <input type="text" id="trailerNotes" maxlength="200" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" data-i18n-placeholder="trailer.notesPh" placeholder="مثال: بانتظار شراء شاحنة">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="trailer.truck">الشاحنة المسندة</label>
+                                <select id="trailerTruck" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                                    <option value="" data-i18n="trailer.noneTruck">بدون إسناد</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="trailer.fromDate">تاريخ الإسناد</label>
+                                <input type="date" id="trailerAssignDate" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono">
+                            </div>
+                            <p class="text-[10px] text-slate-400 leading-5" data-i18n="trailer.assignedHint">مصاريف صيانة المقطورة تُضاف لربحية الشاحنة المسندة إليها في تاريخ الصيانة. يمكن نقل الإسناد في أي وقت.</p>
+                            <div class="flex gap-2 pt-1">
+                                <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-xl text-xs" data-i18n="trailer.save">حفظ المقطورة</button>
+                                <button type="button" onclick="resetTrailerForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3 rounded-xl text-xs" data-i18n="ui.cancel">إلغاء</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="xl:col-span-8 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col min-w-0">
+                        <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center border-b border-slate-100 pb-3">
+                            <i class="fa-solid fa-list text-amber-500 ml-2"></i> <span data-i18n="trailer.list">المقطورات المسجلة</span>
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right text-xs text-slate-700">
+                                <thead class="bg-slate-800 text-slate-200">
+                                    <tr>
+                                        <th class="p-2.5 rounded-r-xl" data-i18n="trailer.no">رقم المقطورة</th>
+                                        <th class="p-2.5" data-i18n="trailer.type">النوع</th>
+                                        <th class="p-2.5" data-i18n="trailer.currentTruck">الشاحنة الحالية</th>
+                                        <th class="p-2.5" data-i18n="trailer.since">منذ</th>
+                                        <th class="p-2.5 rounded-l-xl" data-i18n="ui.actions">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trailersTable" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
             <!-- قسم الشاحنات -->
             <main id="trucksSection" class="hidden p-3 sm:p-6 md:p-8 flex flex-col flex-grow overflow-y-auto min-w-0">
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
@@ -3169,7 +3232,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 min-w-0 no-print">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 min-w-0 no-print">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.fromDate">من تاريخ</label>
                             <input type="date" id="maintRepStartDate" onchange="loadMaintenanceReport()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
@@ -3177,6 +3240,15 @@
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.toDate">إلى تاريخ</label>
                             <input type="date" id="maintRepEndDate" onchange="loadMaintenanceReport()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="maint.vehicleKind">نوع المركبة</label>
+                            <select id="maintRepKindFilter" onchange="onMaintRepKindChange()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                                <option value="" data-i18n="maint.allKinds">جميع الأنواع</option>
+                                <option value="شاحنة" data-i18n="nav.trucks">الشاحنات</option>
+                                <option value="مقطورة" data-i18n="nav.trailers">المقطورات</option>
+                                <option value="أخرى" data-i18n="nav.otherVehicles">المركبات الأخرى</option>
+                            </select>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="maint.vehicle">المركبة</label>
@@ -4634,6 +4706,7 @@
                         <select id="maintVehicleKind" required onchange="fillMaintenanceVehicleOptions(false)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                             <option value="" data-i18n="maint.chooseVehicleKind">اختر نوع المركبة</option>
                             <option value="شاحنة" data-i18n="nav.trucks">الشاحنات</option>
+                            <option value="مقطورة" data-i18n="nav.trailers">المقطورات</option>
                             <option value="أخرى" data-i18n="nav.otherVehicles">المركبات الأخرى</option>
                         </select>
                     </div>
@@ -7853,6 +7926,7 @@ function resetFiltersForScreen(tabId) {
     if (id === 'maintenanceReport' || id === 'maintenanceReportSection') {
         setFilterValue('maintRepStartDate', '');
         setFilterValue('maintRepEndDate', '');
+        setFilterValue('maintRepKindFilter', '');
         setFilterValue('maintRepVehicleFilter', '');
         setFilterValue('maintRepTypeFilter', '');
         return;
@@ -10219,17 +10293,41 @@ function pctText(value, digits = 1) {
     return value == null || !Number.isFinite(value) ? '—' : `${value.toFixed(digits)}%`;
 }
 
+function truckAssignedToTrailer(trailerNo, onDate, assignments) {
+    const no = String(trailerNo || '').trim();
+    const day = dateOnly(onDate);
+    if (!no || !day) return '';
+    let best = null;
+    (assignments || []).forEach((row) => {
+        if (String(row.trailer_no || '').trim() !== no) return;
+        const from = dateOnly(row.assigned_from);
+        const to = dateOnly(row.assigned_to);
+        if (!from || from > day) return;
+        if (to && to < day) return;
+        if (!best || from > dateOnly(best.assigned_from)) best = row;
+    });
+    return best ? String(best.truck_plate || '').trim() : '';
+}
+
+function maintenanceProfitPlate(row, assignments) {
+    const plate = String(row?.vehicle_plate || '').trim();
+    if (String(row?.vehicle_kind || '').trim() !== 'مقطورة') return plate;
+    return truckAssignedToTrailer(plate, row.service_date, assignments);
+}
+
 async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selectedTruck = '', compareMode = 'month' } = {}) {
-    const [tripsRes, fuelRes, maintRes, trucksRes] = await Promise.all([
+    const [tripsRes, fuelRes, maintRes, trucksRes, assignRes] = await Promise.all([
         fetchAllRows(client.from('trips').select('*')),
         fetchAllRows(scopeFuelQuery(client.from('fuel_logs').select('*'))),
         fetchAllRows(client.from('vehicle_maintenance').select('*')),
-        client.from('trucks').select('plate, vehicle_kind')
+        client.from('trucks').select('plate, vehicle_kind'),
+        fetchAllRows(client.from('trailer_assignments').select('trailer_no, truck_plate, assigned_from, assigned_to'))
     ]);
     if (tripsRes.error) throw tripsRes.error;
     const allTrips = tripsRes.data || [];
     const fuelRows = fuelRes.error ? [] : (fuelRes.data || []);
     const maintRows = maintRes.error ? [] : (maintRes.data || []);
+    const trailerAssignments = assignRes.error ? [] : (assignRes.data || []);
     const truckRows = trucksRes.error ? [] : (trucksRes.data || []);
     const cargoPlates = cargoTruckPlateList(truckRows);
     const adminPlates = new Set(truckRows.filter(row => !isCargoTruck(row)).map(row => String(row.plate || '').trim()).filter(Boolean));
@@ -10292,8 +10390,8 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     });
 
     maintRows.forEach((row) => {
-        const plate = String(row.vehicle_plate || '').trim();
-        if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
+        const plate = maintenanceProfitPlate(row, trailerAssignments);
+        if (!plate || !countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (!tripInDateRange(row.service_date, startDate, endDate)) return;
         ensure(plate).maintenance += parseFloat(row.cost) || 0;
     });
@@ -10316,8 +10414,8 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
         bumpMonth(bucketOfDate(row.fill_date), plate, 'fuel', fuelNum(row.amount));
     });
     maintRows.forEach((row) => {
-        const plate = String(row.vehicle_plate || '').trim();
-        if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
+        const plate = maintenanceProfitPlate(row, trailerAssignments);
+        if (!plate || !countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (compare !== 'year' && !tripInDateRange(row.service_date, startDate, endDate)) return;
         bumpMonth(bucketOfDate(row.service_date), plate, 'maintenance', parseFloat(row.cost) || 0);
     });
@@ -10903,7 +11001,8 @@ function renderMaintenanceInsights(rows) {
     (maintAllRowsCache || []).forEach((r) => {
         const plate = String(r.vehicle_plate || '').trim();
         if (!plate || (filterPlate && plate !== filterPlate) || !hasOdo(r)) return;
-        if (String(r.vehicle_kind || 'شاحنة').trim() === 'أخرى') return;
+        const maintKind = String(r.vehicle_kind || 'شاحنة').trim();
+        if (maintKind === 'أخرى' || maintKind === 'مقطورة') return;
         if (!maintOdoByPlate.has(plate)) maintOdoByPlate.set(plate, []);
         maintOdoByPlate.get(plate).push(r);
     });
@@ -10990,15 +11089,17 @@ function finalizeTruckProfitRow(row) {
 }
 
 async function buildTruckProfitabilityRows({ startDate = '', endDate = '', selectedTruck = '' } = {}) {
-    const [tripsRes, fuelRes, maintRes, trucksRes] = await Promise.all([
+    const [tripsRes, fuelRes, maintRes, trucksRes, assignRes] = await Promise.all([
         fetchAllRows(client.from('trips').select('*')),
         fetchAllRows(scopeFuelQuery(client.from('fuel_logs').select('*'))),
         fetchAllRows(client.from('vehicle_maintenance').select('*')),
-        client.from('trucks').select('plate, vehicle_kind')
+        client.from('trucks').select('plate, vehicle_kind'),
+        fetchAllRows(client.from('trailer_assignments').select('trailer_no, truck_plate, assigned_from, assigned_to'))
     ]);
     if (tripsRes.error) throw tripsRes.error;
     const fuelRows = fuelRes.error ? [] : (fuelRes.data || []);
     const maintRows = maintRes.error ? [] : (maintRes.data || []);
+    const trailerAssignments = assignRes.error ? [] : (assignRes.data || []);
     const adminPlates = new Set((trucksRes.error ? [] : (trucksRes.data || [])).filter(row => !isCargoTruck(row)).map(row => String(row.plate || '').trim()).filter(Boolean));
     const countsInTruckProfit = (plate) => {
         const key = String(plate || '').trim();
@@ -11033,8 +11134,8 @@ async function buildTruckProfitabilityRows({ startDate = '', endDate = '', selec
     });
 
     (maintRows || []).forEach((row) => {
-        const plate = String(row.vehicle_plate || '').trim();
-        if (!countsInTruckProfit(plate)) return;
+        const plate = maintenanceProfitPlate(row, trailerAssignments);
+        if (!plate || !countsInTruckProfit(plate)) return;
         if (selectedTruck && plate !== selectedTruck) return;
         if (!tripInDateRange(row.service_date, startDate, endDate)) return;
         ensure(plate).maintenance += parseFloat(row.cost) || 0;
@@ -13036,7 +13137,7 @@ function collapseSidebarSubmenus() {
 
 function openCurrentSidebarPath() {
     const tabId = currentNavTab || '';
-    if (tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'drivers' || tabId === 'employees' || tabId === 'facility') {
+    if (tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'trailers' || tabId === 'drivers' || tabId === 'employees' || tabId === 'facility') {
         toggleFacilityMenu(true);
     }
 }
@@ -13176,8 +13277,16 @@ function maintenanceTypeLabel(type) {
 }
 
 function maintenanceVehicleLabel(kind, plate) {
-    const kindLabel = String(kind || '').trim() === 'أخرى' ? t('maint.otherVehicle') : tv('شاحنة');
+    const value = String(kind || '').trim();
+    const kindLabel = value === 'أخرى' ? t('maint.otherVehicle') : (value === 'مقطورة' ? t('nav.trailers') : tv('شاحنة'));
     return `${kindLabel} · ${plateLabel(plate) || '—'}`;
+}
+
+function maintenanceVehicleCell(row) {
+    const kind = String(row?.vehicle_kind || '').trim();
+    const plate = plateLabel(row?.vehicle_plate || '—');
+    if (kind === 'مقطورة') return `${t('nav.trailers')} · ${plate}`;
+    return plate;
 }
 
 function fillMaintenanceTypeSelect(select, includeAll) {
@@ -13188,18 +13297,40 @@ function fillMaintenanceTypeSelect(select, includeAll) {
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
 }
 
+function maintenanceRowKind(row) {
+    const rawKind = String(row?.vehicle_kind || 'شاحنة').trim();
+    return rawKind === 'أخرى' || rawKind === 'مقطورة' ? rawKind : 'شاحنة';
+}
+
 function fillMaintenanceVehicleFilterSelect(selectId) {
     const select = document.getElementById(selectId);
     if (!select) return;
     const current = select.value;
-    const options = maintenanceVehicles.map(row => {
-        const plate = String(row.plate || '').trim();
-        const kind = isCargoTruck(row) ? 'شاحنة' : 'أخرى';
-        const value = `${kind}::${plate}`;
-        return `<option value="${escapeHtml(value)}">${escapeHtml(maintenanceVehicleLabel(kind, plate))}</option>`;
-    }).join('');
-    select.innerHTML = `<option value="">${escapeHtml(t('maint.allVehicles'))}</option>` + options;
+    const kind = document.getElementById('maintRepKindFilter')?.value || '';
+    let options = '';
+    if (kind === 'شاحنة' || kind === 'أخرى') {
+        options = maintenanceVehicles.filter(row => kind === 'أخرى' ? !isCargoTruck(row) : isCargoTruck(row)).map(row => {
+            const plate = String(row.plate || '').trim();
+            const model = String(row.model || '').trim();
+            return `<option value="${escapeHtml(kind + '::' + plate)}">${escapeHtml(model ? `${plateLabel(plate)} · ${model}` : plateLabel(plate))}</option>`;
+        }).join('');
+    } else if (kind === 'مقطورة') {
+        options = (trailerCache || []).map(row => {
+            const no = String(row.trailer_no || '').trim();
+            if (!no) return '';
+            const type = String(row.trailer_type || '').trim();
+            return `<option value="${escapeHtml('مقطورة::' + no)}">${escapeHtml(type ? `${no} · ${tv(type)}` : no)}</option>`;
+        }).join('');
+    }
+    select.disabled = !kind;
+    select.innerHTML = `<option value="">${escapeHtml(kind ? t('maint.allOfKind') : t('maint.allVehicles'))}</option>` + options;
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
+    else select.value = '';
+}
+
+function onMaintRepKindChange() {
+    fillMaintenanceVehicleFilterSelect('maintRepVehicleFilter');
+    renderMaintenanceReportView();
 }
 
 function fillMaintenanceFilterVehicles() {
@@ -13237,13 +13368,13 @@ function maintenanceEnteredAt(row) {
 }
 
 function filterMaintenanceRows(rows, vehicleFilterId, typeFilterId) {
+    const kindFilter = document.getElementById('maintRepKindFilter')?.value || '';
     const vehicle = document.getElementById(vehicleFilterId)?.value || '';
     const type = document.getElementById(typeFilterId)?.value || '';
     return (rows || []).filter(row => {
-        if (vehicle) {
-            const kind = String(row.vehicle_kind || 'شاحنة').trim() === 'أخرى' ? 'أخرى' : 'شاحنة';
-            if (`${kind}::${row.vehicle_plate || ''}` !== vehicle) return false;
-        }
+        const kind = maintenanceRowKind(row);
+        if (kindFilter && kind !== kindFilter) return false;
+        if (vehicle && `${kind}::${row.vehicle_plate || ''}` !== vehicle) return false;
         if (type) {
             const rowType = String(row.maintenance_type || '').trim();
             if (type === 'أخرى') {
@@ -13257,6 +13388,7 @@ function filterMaintenanceRows(rows, vehicleFilterId, typeFilterId) {
 async function ensureMaintenanceVehicles() {
     const { data } = await client.from('trucks').select('plate, model, vehicle_kind').order('plate');
     maintenanceVehicles = data || [];
+    try { await loadTrailerData(); } catch (err) { trailerCache = []; trailerAssignmentCache = []; }
 }
 
 function findMaintenanceRow(id) {
@@ -14932,6 +15064,245 @@ async function saveMaintenanceAttachments() {
     }
 }
 
+const TRAILER_TYPES = ['سطحة', 'ستارة', 'جوانب', 'ثلاجة', 'صهريج', 'قلاب', 'لوبد', 'أخرى'];
+let trailerCache = [];
+let trailerAssignmentCache = [];
+
+function shiftIsoDate(iso, days) {
+    const parts = String(iso || '').split('-').map(Number);
+    if (parts.length < 3 || parts.some(n => !Number.isFinite(n))) return iso;
+    const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    dt.setUTCDate(dt.getUTCDate() + days);
+    return dt.toISOString().slice(0, 10);
+}
+
+function trailerMissingError(error) {
+    return /relation|does not exist|schema cache/i.test(String(error?.message || error || ''));
+}
+
+async function loadTrailerData() {
+    const [trailersRes, assignRes] = await Promise.all([
+        fetchAllRows(client.from('trailers').select('*').order('trailer_no')),
+        fetchAllRows(client.from('trailer_assignments').select('*').order('assigned_from'))
+    ]);
+    if (trailersRes.error) {
+        if (trailerMissingError(trailersRes.error)) {
+            trailerCache = [];
+            trailerAssignmentCache = [];
+            return { missing: true };
+        }
+        throw trailersRes.error;
+    }
+    trailerCache = trailersRes.data || [];
+    trailerAssignmentCache = assignRes.error ? [] : (assignRes.data || []);
+    return { missing: false };
+}
+
+function currentTrailerAssignment(trailerNo, onDate) {
+    const day = dateOnly(onDate) || todayDateInput();
+    const no = String(trailerNo || '').trim();
+    let best = null;
+    trailerAssignmentCache.forEach((row) => {
+        if (String(row.trailer_no || '').trim() !== no) return;
+        const from = dateOnly(row.assigned_from);
+        const to = dateOnly(row.assigned_to);
+        if (!from || from > day) return;
+        if (to && to < day) return;
+        if (!best || from > dateOnly(best.assigned_from)) best = row;
+    });
+    return best;
+}
+
+function fillTrailerTypeSelect(selected) {
+    const select = document.getElementById('trailerType');
+    if (!select) return;
+    const known = TRAILER_TYPES.includes(selected);
+    select.innerHTML = `<option value="">${escapeHtml(t('trailer.chooseType'))}</option>` + TRAILER_TYPES.map(type => `<option value="${escapeHtml(type)}">${escapeHtml(tv(type))}</option>`).join('');
+    select.value = known ? selected : (selected ? 'أخرى' : '');
+    const other = document.getElementById('trailerTypeOther');
+    if (other) other.value = selected && !known ? selected : '';
+    toggleTrailerTypeOther();
+}
+
+function toggleTrailerTypeOther() {
+    const select = document.getElementById('trailerType');
+    const other = document.getElementById('trailerTypeOther');
+    if (!select || !other) return;
+    const custom = select.value === 'أخرى';
+    other.classList.toggle('hidden', !custom);
+    other.required = custom;
+}
+
+async function fillTrailerTruckSelect(selected) {
+    const select = document.getElementById('trailerTruck');
+    if (!select) return;
+    const { data } = await client.from('trucks').select('plate, vehicle_kind').order('plate');
+    const plates = cargoTruckPlateList(data || []);
+    select.innerHTML = `<option value="">${escapeHtml(t('trailer.noneTruck'))}</option>` + plates.map(plate => `<option value="${escapeHtml(plate)}">${escapeHtml(plateLabel(plate))}</option>`).join('');
+    if (selected && [...select.options].some(option => option.value === selected)) select.value = selected;
+}
+
+function resetTrailerForm() {
+    const id = document.getElementById('trailerId');
+    const original = document.getElementById('trailerOriginalNo');
+    if (id) id.value = '';
+    if (original) original.value = '';
+    const no = document.getElementById('trailerNo');
+    if (no) no.value = '';
+    const notes = document.getElementById('trailerNotes');
+    if (notes) notes.value = '';
+    const date = document.getElementById('trailerAssignDate');
+    if (date) date.value = todayDateInput();
+    fillTrailerTypeSelect('');
+    fillTrailerTruckSelect('');
+    const title = document.getElementById('trailerFormTitle');
+    if (title) title.innerHTML = `<i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span>${escapeHtml(t('trailer.add'))}</span>`;
+}
+
+async function renderTrailers() {
+    const tbody = document.getElementById('trailersTable');
+    if (!tbody) return;
+    const loaded = await loadTrailerData();
+    await fillTrailerTruckSelect(document.getElementById('trailerTruck')?.value || '');
+    if (!document.getElementById('trailerType')?.options.length) fillTrailerTypeSelect('');
+    if (loaded.missing) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center p-8 text-amber-700">${escapeHtml(t('trailer.needSql'))}</td></tr>`;
+        return;
+    }
+    if (!trailerCache.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center p-8 text-slate-400">${escapeHtml(t('trailer.empty'))}</td></tr>`;
+        return;
+    }
+    const canEdit = hasPerm('vehicles', 'edit');
+    const canDelete = hasPerm('vehicles', 'delete');
+    tbody.innerHTML = trailerCache.map((row) => {
+        const no = String(row.trailer_no || '').trim();
+        const current = currentTrailerAssignment(no, todayDateInput());
+        const truck = current ? plateLabel(current.truck_plate) : t('trailer.unassigned');
+        return `<tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-black font-mono text-slate-900">${escapeHtml(no)}</td>
+            <td class="p-2.5">${escapeHtml(tv(row.trailer_type || '—'))}</td>
+            <td class="p-2.5 font-bold ${current ? 'text-slate-900' : 'text-slate-400'}">${escapeHtml(truck)}</td>
+            <td class="p-2.5 font-mono">${escapeHtml(current ? dateOnly(current.assigned_from) : '—')}</td>
+            <td class="p-2.5 text-center whitespace-nowrap">
+                ${canEdit ? `<button type="button" onclick="editTrailer(${Number(row.id)})" class="text-amber-600 hover:text-amber-800 font-bold px-1">${escapeHtml(t('ui.edit'))}</button>` : ''}
+                ${canDelete ? `<button type="button" onclick="deleteTrailer(${Number(row.id)})" class="text-rose-600 hover:text-rose-700 font-bold px-1">${escapeHtml(t('ui.delete'))}</button>` : ''}
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function editTrailer(id) {
+    const row = trailerCache.find(item => Number(item.id) === Number(id));
+    if (!row) return;
+    document.getElementById('trailerId').value = row.id;
+    document.getElementById('trailerOriginalNo').value = row.trailer_no || '';
+    document.getElementById('trailerNo').value = row.trailer_no || '';
+    document.getElementById('trailerNotes').value = row.notes || '';
+    fillTrailerTypeSelect(String(row.trailer_type || '').trim());
+    const current = currentTrailerAssignment(row.trailer_no, todayDateInput());
+    fillTrailerTruckSelect(current?.truck_plate || '');
+    const date = document.getElementById('trailerAssignDate');
+    if (date) date.value = current ? dateOnly(current.assigned_from) : todayDateInput();
+    const title = document.getElementById('trailerFormTitle');
+    if (title) title.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 ml-2"></i> <span>${escapeHtml(t('trailer.edit'))}</span>`;
+}
+
+async function closeOpenTrailerAssignment(row, nextStart) {
+    let end = shiftIsoDate(nextStart, -1);
+    const start = dateOnly(row.assigned_from);
+    if (start && end < start) end = start;
+    const { error } = await client.from('trailer_assignments').update({ assigned_to: end }).eq('id', row.id);
+    if (error) throw error;
+}
+
+async function syncTrailerAssignment(trailerNo, truckPlate, fromDate) {
+    const no = String(trailerNo || '').trim();
+    const plate = String(truckPlate || '').trim();
+    const start = dateOnly(fromDate) || todayDateInput();
+    const openForTrailer = trailerAssignmentCache.filter(row => String(row.trailer_no || '').trim() === no && !dateOnly(row.assigned_to));
+    const current = openForTrailer[0];
+    if (!plate) {
+        for (const row of openForTrailer) await closeOpenTrailerAssignment(row, start);
+        return;
+    }
+    if (current && String(current.truck_plate || '').trim() === plate && dateOnly(current.assigned_from) === start) return;
+    for (const row of openForTrailer) await closeOpenTrailerAssignment(row, start);
+    const openForTruck = trailerAssignmentCache.filter(row => String(row.truck_plate || '').trim() === plate && String(row.trailer_no || '').trim() !== no && !dateOnly(row.assigned_to));
+    for (const row of openForTruck) await closeOpenTrailerAssignment(row, start);
+    const { error } = await client.from('trailer_assignments').insert([withCompany({
+        trailer_no: no,
+        truck_plate: plate,
+        assigned_from: start,
+        assigned_to: null
+    })]);
+    if (error) throw error;
+}
+
+async function saveTrailer(e) {
+    if (e) e.preventDefault();
+    if (!hasPerm('vehicles', document.getElementById('trailerId')?.value ? 'edit' : 'create')) {
+        alert(t('trailer.noPerm'));
+        return;
+    }
+    const id = document.getElementById('trailerId')?.value || '';
+    const originalNo = String(document.getElementById('trailerOriginalNo')?.value || '').trim();
+    const trailerNo = String(document.getElementById('trailerNo')?.value || '').trim();
+    let trailerType = document.getElementById('trailerType')?.value || '';
+    if (trailerType === 'أخرى') trailerType = String(document.getElementById('trailerTypeOther')?.value || '').trim();
+    const notes = String(document.getElementById('trailerNotes')?.value || '').trim();
+    const truck = document.getElementById('trailerTruck')?.value || '';
+    const assignDate = document.getElementById('trailerAssignDate')?.value || '';
+    if (!trailerNo || !trailerType) {
+        alert(t('trailer.required'));
+        return;
+    }
+    if (truck && !assignDate) {
+        alert(t('trailer.dateRequired'));
+        return;
+    }
+    try {
+        const payload = withCompany({ trailer_no: trailerNo, trailer_type: trailerType, notes: notes || null });
+        const write = id
+            ? client.from('trailers').update(payload).eq('id', id)
+            : client.from('trailers').insert([payload]);
+        const { error } = await write;
+        if (error) {
+            if (trailerMissingError(error)) { alert(t('trailer.needSql')); return; }
+            if (/duplicate|unique/i.test(error.message || '')) { alert(t('trailer.dup')); return; }
+            throw error;
+        }
+        if (originalNo && originalNo !== trailerNo) {
+            await client.from('trailer_assignments').update({ trailer_no: trailerNo }).eq('trailer_no', originalNo);
+            await client.from('vehicle_maintenance').update({ vehicle_plate: trailerNo }).eq('vehicle_kind', 'مقطورة').eq('vehicle_plate', originalNo);
+        }
+        await loadTrailerData();
+        await syncTrailerAssignment(trailerNo, truck, assignDate);
+        resetTrailerForm();
+        await renderTrailers();
+    } catch (err) {
+        console.error(err);
+        alert(trailerMissingError(err) ? t('trailer.needSql') : (err.message || t('trailer.saveFailed')));
+    }
+}
+
+async function deleteTrailer(id) {
+    if (!hasPerm('vehicles', 'delete')) {
+        alert(t('trailer.noPerm'));
+        return;
+    }
+    const row = trailerCache.find(item => Number(item.id) === Number(id));
+    if (!row || !confirm(t('trailer.deleteAsk'))) return;
+    const { error } = await client.from('trailers').delete().eq('id', id);
+    if (error) {
+        alert(trailerMissingError(error) ? t('trailer.needSql') : error.message);
+        return;
+    }
+    await client.from('trailer_assignments').delete().eq('trailer_no', row.trailer_no);
+    if (String(document.getElementById('trailerId')?.value || '') === String(id)) resetTrailerForm();
+    await renderTrailers();
+}
+
 async function fillMaintenanceVehicleOptions(keepPlate) {
     const kind = document.getElementById('maintVehicleKind')?.value || '';
     const select = document.getElementById('maintVehiclePlate');
@@ -14941,13 +15312,20 @@ async function fillMaintenanceVehicleOptions(keepPlate) {
         const { data } = await client.from('trucks').select('plate, model, vehicle_kind').order('plate');
         maintenanceVehicles = data || [];
     }
-    const rows = !kind
-        ? []
-        : maintenanceVehicles.filter(row => kind === 'أخرى' ? !isCargoTruck(row) : isCargoTruck(row));
+    let rows = [];
+    if (kind === 'مقطورة') {
+        if (!trailerCache.length) {
+            try { await loadTrailerData(); } catch (err) { trailerCache = []; }
+        }
+        rows = (trailerCache || []).map(row => ({ plate: row.trailer_no, model: row.trailer_type }));
+    } else if (kind) {
+        rows = maintenanceVehicles.filter(row => kind === 'أخرى' ? !isCargoTruck(row) : isCargoTruck(row));
+    }
     select.innerHTML = `<option value="">${escapeHtml(t('maint.chooseVehicle'))}</option>` + rows.map(row => {
         const plate = String(row.plate || '').trim();
         const model = String(row.model || '').trim();
-        return `<option value="${escapeHtml(plate)}">${escapeHtml(model ? `${plateLabel(plate)} · ${model}` : plateLabel(plate))}</option>`;
+        const modelLabel = kind === 'مقطورة' ? tv(model) : model;
+        return `<option value="${escapeHtml(plate)}">${escapeHtml(modelLabel ? `${plateLabel(plate)} · ${modelLabel}` : plateLabel(plate))}</option>`;
     }).join('');
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
 }
@@ -14977,7 +15355,10 @@ async function openMaintenanceModal(id) {
     const odoInput = document.getElementById('maintOdometer');
     if (odoInput) odoInput.value = editing && row.odometer != null ? row.odometer : '';
     const kind = document.getElementById('maintVehicleKind');
-    if (kind) kind.value = editing ? (String(row.vehicle_kind || '').trim() === 'أخرى' ? 'أخرى' : 'شاحنة') : '';
+    if (kind) {
+        const savedKind = String(row?.vehicle_kind || '').trim();
+        kind.value = !editing ? '' : (savedKind === 'أخرى' || savedKind === 'مقطورة' ? savedKind : 'شاحنة');
+    }
     fillMaintenanceTypeSelect(document.getElementById('maintType'), false);
     const typeSelect = document.getElementById('maintType');
     const other = document.getElementById('maintTypeOther');
@@ -15044,7 +15425,7 @@ function renderMaintenanceManage() {
             <tr class="hover:bg-slate-50 align-top">
                 <td class="maint-col-tight p-3 font-mono text-slate-500" dir="ltr">${escapeHtml(maintenanceEnteredAt(row))}</td>
                 <td class="maint-col-tight p-3 font-mono font-bold text-slate-900" dir="ltr">${escapeHtml(dateOnly(row.service_date) || '—')}</td>
-                <td class="maint-col-tight p-3 font-bold text-slate-800">${escapeHtml(plateLabel(row.vehicle_plate || '—'))}</td>
+                <td class="maint-col-tight p-3 font-bold text-slate-800">${escapeHtml(maintenanceVehicleCell(row))}</td>
                 <td class="maint-col-tight p-3">${escapeHtml(maintenanceTypeLabel(row.maintenance_type))}</td>
                 <td class="p-3 text-center text-slate-600 maint-details-cell">${maintDetailsHtml(row)}</td>
                 <td class="maint-col-tight p-3 font-bold text-amber-700">${formatSAR(row.cost)}</td>
@@ -15091,7 +15472,7 @@ function renderMaintenanceReportView() {
             <tr class="hover:bg-slate-50 align-top">
                 <td class="maint-print-hide p-2.5 font-mono text-slate-500" dir="ltr">${escapeHtml(maintenanceEnteredAt(row))}</td>
                 <td class="p-2.5 font-mono font-bold text-slate-900" dir="ltr">${escapeHtml(dateOnly(row.service_date) || '—')}</td>
-                <td class="p-2.5 font-bold text-slate-800">${escapeHtml(plateLabel(row.vehicle_plate || '—'))}</td>
+                <td class="p-2.5 font-bold text-slate-800">${escapeHtml(maintenanceVehicleCell(row))}</td>
                 <td class="p-2.5">${escapeHtml(maintenanceTypeLabel(row.maintenance_type))}</td>
                 <td class="p-2.5 text-center text-slate-600 maint-details-cell">${maintDetailsHtml(row)}</td>
                 <td class="p-2.5 font-bold text-amber-700">${formatSAR(row.cost)}</td>
@@ -15161,6 +15542,7 @@ async function loadMaintenanceReport() {
 async function resetMaintenanceFilters() {
     setFilterValue('maintRepStartDate', '');
     setFilterValue('maintRepEndDate', '');
+    setFilterValue('maintRepKindFilter', '');
     setFilterValue('maintRepVehicleFilter', '');
     setFilterValue('maintRepTypeFilter', '');
     await loadMaintenanceReport();
@@ -16416,6 +16798,7 @@ const I18N = {
         'nav.vehicles': 'المركبات',
         'nav.trucks': 'الشاحنات',
         'nav.otherVehicles': 'المركبات الأخرى',
+        'nav.trailers': 'المقطورات',
         'nav.maintenance': 'إدارة الصيانة',
         'nav.fuel': 'إدارة الوقود',
         'nav.fuelReports': 'تقرير استهلاك الوقود',
@@ -16943,6 +17326,35 @@ const I18N = {
         'page.trucksSub': 'الشاحنات والمركبات الأخرى في الأسطول',
         'page.otherVehicles': 'المركبات',
         'page.otherVehiclesSub': 'الشاحنات والمركبات الأخرى في الأسطول',
+        'page.trailers': 'المقطورات',
+        'page.trailersSub': 'رقم مستقل لكل مقطورة، وإسنادها لأي شاحنة',
+        'trailer.add': 'إضافة مقطورة',
+        'trailer.edit': 'تعديل مقطورة',
+        'trailer.no': 'رقم المقطورة',
+        'trailer.noPh': 'حسب ترقيم الشركة',
+        'trailer.type': 'نوع المقطورة',
+        'trailer.chooseType': 'اختر النوع',
+        'trailer.typeOtherPh': 'اكتب النوع',
+        'trailer.notes': 'ملاحظات (اختياري)',
+        'trailer.notesPh': 'مثال: بانتظار شراء شاحنة',
+        'trailer.truck': 'الشاحنة المسندة',
+        'trailer.noneTruck': 'بدون إسناد',
+        'trailer.fromDate': 'تاريخ الإسناد',
+        'trailer.assignedHint': 'مصاريف صيانة المقطورة تُضاف لربحية الشاحنة المسندة إليها في تاريخ الصيانة. يمكن نقل الإسناد في أي وقت.',
+        'trailer.save': 'حفظ المقطورة',
+        'trailer.list': 'المقطورات المسجلة',
+        'trailer.currentTruck': 'الشاحنة الحالية',
+        'trailer.since': 'منذ',
+        'ui.actions': 'إجراءات',
+        'trailer.empty': 'لا توجد قاطرات مسجلة',
+        'trailer.needSql': 'نفّذ ملف fleetop-trailers.sql مرة واحدة في Supabase ثم حدّث الصفحة',
+        'trailer.dup': 'رقم المقطورة مستخدم من قبل',
+        'trailer.required': 'أدخل رقم المقطورة ونوعها',
+        'trailer.dateRequired': 'حدد تاريخ الإسناد',
+        'trailer.noPerm': 'ليست لديك صلاحية تعديل المقطورات',
+        'trailer.deleteAsk': 'حذف هذه المقطورة؟ سجلات صيانتها تبقى في تقرير الصيانة.',
+        'trailer.unassigned': 'غير مسندة',
+        'trailer.saveFailed': 'تعذر حفظ المقطورة',
         'page.maintenance': 'إدارة الصيانة',
         'page.maintenanceSub': 'إدخال وتعديل سجلات صيانة الشاحنات والمركبات',
         'page.maintenanceReport': 'تقرير حركة الصيانة',
@@ -17258,6 +17670,8 @@ const I18N = {
         'maint.edit': 'تعديل صيانة',
         'maint.vehicle': 'المركبة',
         'maint.allVehicles': 'جميع المركبات',
+        'maint.allKinds': 'جميع الأنواع',
+        'maint.allOfKind': 'الكل',
         'maint.chooseVehicle': 'اختر المركبة',
         'maint.period': 'الفترة',
         'maint.chooseType': 'اختر نوع الصيانة',
@@ -17553,6 +17967,13 @@ const I18N = {
         'v.الاشتراك': 'الاشتراك',
         'v.اشتراك المنصة': 'اشتراك المنصة',
         'v.شاحنة': 'شاحنة',
+        'v.سطحة': 'سطحة',
+        'v.ستارة': 'ستارة',
+        'v.جوانب': 'جوانب',
+        'v.ثلاجة': 'ثلاجة',
+        'v.صهريج': 'صهريج',
+        'v.قلاب': 'قلاب',
+        'v.لوبد': 'لوبد',
         'v.مركبة': 'مركبة',
         'v.سائق': 'سائق',
         'v.سائق شاحنة': 'سائق شاحنة',
@@ -17723,6 +18144,7 @@ const I18N = {
         'nav.vehicles': 'Vehicles',
         'nav.trucks': 'Trucks',
         'nav.otherVehicles': 'Other vehicles',
+        'nav.trailers': 'Trailers',
         'nav.maintenance': 'Maintenance',
         'nav.fuel': 'Fuel',
         'nav.fuelReports': 'Fuel consumption report',
@@ -18250,6 +18672,35 @@ const I18N = {
         'page.trucksSub': 'Trucks and other fleet vehicles',
         'page.otherVehicles': 'Vehicles',
         'page.otherVehiclesSub': 'Trucks and other fleet vehicles',
+        'page.trailers': 'Trailers',
+        'page.trailersSub': 'Each trailer has its own number and can be assigned to any truck',
+        'trailer.add': 'Add trailer',
+        'trailer.edit': 'Edit trailer',
+        'trailer.no': 'Trailer number',
+        'trailer.noPh': 'Your own trailer code',
+        'trailer.type': 'Trailer type',
+        'trailer.chooseType': 'Choose type',
+        'trailer.typeOtherPh': 'Type the kind',
+        'trailer.notes': 'Notes (optional)',
+        'trailer.notesPh': 'Example: waiting for a truck',
+        'trailer.truck': 'Assigned truck',
+        'trailer.noneTruck': 'Unassigned',
+        'trailer.fromDate': 'Assignment date',
+        'trailer.assignedHint': 'Trailer maintenance cost is added to the truck assigned on the service date. The assignment can be changed at any time.',
+        'trailer.save': 'Save trailer',
+        'trailer.list': 'Registered trailers',
+        'trailer.currentTruck': 'Current truck',
+        'trailer.since': 'Since',
+        'ui.actions': 'Actions',
+        'trailer.empty': 'No trailers yet',
+        'trailer.needSql': 'Run fleetop-trailers.sql once in Supabase, then refresh',
+        'trailer.dup': 'This trailer number is already used',
+        'trailer.required': 'Enter the trailer number and type',
+        'trailer.dateRequired': 'Choose the assignment date',
+        'trailer.noPerm': 'You cannot edit trailers',
+        'trailer.deleteAsk': 'Delete this trailer? Its maintenance records stay in the maintenance report.',
+        'trailer.unassigned': 'Unassigned',
+        'trailer.saveFailed': 'Could not save the trailer',
         'page.maintenance': 'Maintenance management',
         'page.maintenanceSub': 'Enter and edit truck and vehicle maintenance records',
         'page.maintenanceReport': 'Maintenance movement report',
@@ -18565,6 +19016,8 @@ const I18N = {
         'maint.edit': 'Edit maintenance',
         'maint.vehicle': 'Vehicle',
         'maint.allVehicles': 'All vehicles',
+        'maint.allKinds': 'All groups',
+        'maint.allOfKind': 'All',
         'maint.chooseVehicle': 'Choose a vehicle',
         'maint.period': 'Period',
         'maint.chooseType': 'Choose the maintenance type',
@@ -18858,6 +19311,13 @@ const I18N = {
         'v.الاشتراك': 'Subscription',
         'v.اشتراك المنصة': 'Platform subscription',
         'v.شاحنة': 'Truck',
+        'v.سطحة': 'Flatbed',
+        'v.ستارة': 'Curtain',
+        'v.جوانب': 'Sided',
+        'v.ثلاجة': 'Reefer',
+        'v.صهريج': 'Tanker',
+        'v.قلاب': 'Tipper',
+        'v.لوبد': 'Lowbed',
         'v.مركبة': 'Vehicle',
         'v.سائق': 'Driver',
         'v.سائق شاحنة': 'Truck driver',
@@ -18899,6 +19359,7 @@ const PAGE_HEADER_KEYS = {
     commissionPayoutSection: ['page.payouts'],
     facility: ['page.facility'],
     trucks: ['page.trucks'],
+    trailers: ['page.trailers', 'page.trailersSub'],
     otherVehicles: ['page.otherVehicles'],
     maintenance: ['page.maintenance'],
     maintenanceReport: ['page.maintenanceReport'],
@@ -19411,7 +19872,7 @@ function setActiveNav(tabId) {
     const reportsGroupBtn = document.getElementById('tabReportsGroupBtn');
     if (reportsGroupBtn) reportsGroupBtn.classList.toggle('nav-active', tabId === 'reportsHub' || tabId === 'reportsHubSection' || REPORT_TAB_IDS.has(tabId));
     syncReportBackButton(tabId);
-    const facilityOpen = tabId === 'facility' || tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'drivers' || tabId === 'employees';
+    const facilityOpen = tabId === 'facility' || tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'trailers' || tabId === 'drivers' || tabId === 'employees';
     const facilityBtn = document.getElementById('tabFacilityBtn');
     if (facilityBtn) facilityBtn.classList.toggle('nav-open', facilityOpen);
     const vehiclesBtn = document.getElementById('tabVehiclesBtn');
@@ -19458,7 +19919,7 @@ function switchTab(tabId) {
         alert(currentLang === 'en' ? 'Operations reports are not available for your role.' : 'تقرير حركة التشغيل غير متاح لصلاحيتك.');
         return;
     }
-    if ((tabId === 'trucks' || tabId === 'otherVehicles') && !hasPerm('vehicles', 'view')) {
+    if ((tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'trailers') && !hasPerm('vehicles', 'view')) {
         alert(currentLang === 'en' ? 'You do not have access to vehicles.' : 'ليست لديك صلاحية عرض المركبات.');
         return;
     }
@@ -19616,6 +20077,20 @@ function switchTab(tabId) {
         return;
     }
 
+    if (tabId === 'trailers') {
+        currentNavTab = 'trailers';
+        setActiveNav('trailers');
+        setPageHeader('trailers');
+        toggleFacilityMenu(true);
+        resetTrailerForm();
+        const section = document.getElementById('trailersSection');
+        if (section) {
+            section.classList.remove('hidden');
+            section.scrollTop = 0;
+        }
+        if (typeof renderTrailers === 'function') renderTrailers();
+        return;
+    }
     if (tabId === 'trucks' || tabId === 'otherVehicles') {
         currentNavTab = 'trucks';
         currentVehicleKind = '';
