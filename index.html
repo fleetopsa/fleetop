@@ -10716,7 +10716,23 @@ function renderTruckProfitExtras(analysis, selectedTruck) {
                     { type: 'line', label: t('profit.operating'), data: monthly.map(m => m.profit), borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2.5, tension: 0.3, pointRadius: 3 }
                 ]
             },
-            options: { ...d, scales: { ...d.scales, y: { ...d.scales.y, beginAtZero: false } } }
+            options: {
+                ...d,
+                plugins: {
+                    ...d.plugins,
+                    tooltip: {
+                        ...d.plugins.tooltip,
+                        callbacks: {
+                            afterTitle: (items) => {
+                                const row = monthly[items[0]?.dataIndex];
+                                if (!row) return '';
+                                return `${t('th.completedTrips')}: ${Number(row.trips || 0).toLocaleString('en-US')}`;
+                            }
+                        }
+                    }
+                },
+                scales: { ...d.scales, y: { ...d.scales.y, beginAtZero: false } }
+            }
         };
     })() : null);
 
