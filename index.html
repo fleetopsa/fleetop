@@ -354,6 +354,10 @@
         }
         @media (min-width: 1024px) {
             .kpi-strip-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            .kpi-strip-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1280px) {
+            .kpi-strip-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
         }
         @media (min-width: 1280px) {
             .recv-summary { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.45rem; }
@@ -882,6 +886,8 @@
         .hub-tile-desc { font-size: 0.68rem; color: #64748b; margin-top: 0.15rem; line-height: 1.45; }
         .hub-tile-arrow { margin-inline-start: auto; color: #cbd5e1; font-size: 0.7rem; transition: color 0.15s; }
         .hub-tile:hover .hub-tile-arrow { color: var(--hc); }
+        .hub-children { display: flex; flex-direction: column; gap: 0.45rem; padding-inline-start: 1.15rem; }
+        .hub-children.hidden { display: none !important; }
         .hub-cat-general .hub-cat-head { background: linear-gradient(135deg, #4338ca, #7c3aed); }
         .hub-cat-ops .hub-cat-head { background: linear-gradient(135deg, #0e7490, #0284c7); }
         .hub-cat-finance .hub-cat-head { background: linear-gradient(135deg, #047857, #a16207); }
@@ -893,6 +899,7 @@
         .hub-tone-rose { --hc: #be123c; --hbg: #ffe4e6; }
         .hub-tone-indigo { --hc: #4338ca; --hbg: #e0e7ff; }
         .hub-tone-pink { --hc: #be185d; --hbg: #fce7f3; }
+        .hub-tone-slate { --hc: #334155; --hbg: #e2e8f0; }
         #menuToggleBtn { background: #f6f1e6; color: #8a6230; border: 1px solid #e4d8c0; }
         body.dashboard-active #loginBackdrop,
         body.platform-active #loginBackdrop,
@@ -2575,8 +2582,8 @@
             <div>
                 <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="profit.compare">المقارنة</label>
                 <select id="profitCompareMode" onchange="generateTruckProfitReport()" class="w-full h-10 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
-                    <option value="month" data-i18n="profit.compareMonth">شهري ضمن الفترة</option>
-                    <option value="year" data-i18n="profit.compareYear">سنوي — كل الأعوام</option>
+                    <option value="month" data-i18n="profit.compareMonth">شهري</option>
+                    <option value="year" data-i18n="profit.compareYear">سنوي</option>
                 </select>
             </div>
         </div>
@@ -2589,7 +2596,7 @@
             </button>
         </div>
     </div>
-    <div class="print-summary kpi-strip kpi-strip-5 no-print">
+    <div id="profitKpiStrip" class="print-summary kpi-strip kpi-strip-6 no-print">
         <div class="recv-kpi">
             <div class="recv-kpi-label" data-i18n="ui.totalRevenue">إجمالي الإيرادات</div>
             <div id="profitTotalRevenue" class="recv-kpi-value">0.00</div>
@@ -2597,6 +2604,10 @@
         <div class="recv-kpi recv-kpi-costs">
             <div class="recv-kpi-label" data-i18n="profit.totalCosts">إجمالي التكاليف المباشرة</div>
             <div id="profitTotalCosts" class="recv-kpi-value">0.00</div>
+        </div>
+        <div id="profitAdminMaintKpi" class="recv-kpi recv-kpi-costs">
+            <div class="recv-kpi-label" data-i18n="profit.adminMaint">تكاليف صيانة المركبات الإدارية</div>
+            <div id="profitAdminMaint" class="recv-kpi-value">0.00</div>
         </div>
         <div class="recv-kpi recv-kpi-profit">
             <div class="recv-kpi-label" data-i18n="profit.operating">الربح التشغيلي</div>
@@ -2611,7 +2622,7 @@
             <div id="profitTripCount" class="recv-kpi-value">0</div>
         </div>
     </div>
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col flex-grow">
+    <div id="profitTruckCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col flex-grow">
         <h3 class="font-bold text-slate-900 text-sm mb-3 border-b pb-2 flex items-center">
             <i class="fa-solid fa-truck text-amber-500 ml-2"></i> <span data-i18n="profit.tableTitle">ربحية كل شاحنة</span>
         </h3>
@@ -2621,6 +2632,7 @@
                 <tbody>
                     <tr><td data-i18n="ui.totalRevenue">إجمالي الإيرادات</td><td id="profitPrintRevenue">0.00</td></tr>
                     <tr><td data-i18n="profit.totalCosts">إجمالي التكاليف المباشرة</td><td id="profitPrintCosts">0.00</td></tr>
+                    <tr id="profitPrintAdminRow"><td data-i18n="profit.adminMaint">تكاليف صيانة المركبات الإدارية</td><td id="profitPrintAdmin">0.00</td></tr>
                     <tr><td data-i18n="profit.operating">الربح التشغيلي</td><td id="profitPrintOperating">0.00</td></tr>
                     <tr><td data-i18n="profit.margin">هامش الربح</td><td id="profitPrintMargin">—</td></tr>
                     <tr><td data-i18n="ui.completedTrips">عدد الرحلات المنجزة</td><td id="profitPrintTrips">0</td></tr>
@@ -2648,7 +2660,7 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-4">
+    <div id="profitPeriodCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-4">
         <h3 class="font-bold text-slate-900 text-sm mb-3 border-b pb-2 flex items-center">
             <i class="fa-solid fa-calendar-days text-amber-500 ml-2"></i> <span id="profitMonthlyTitle" data-i18n="profit.monthlyTitle">ربحية الشاحنات شهرياً</span>
         </h3>
@@ -2665,18 +2677,9 @@
                 <tbody id="profitMonthlyTable" class="divide-y divide-slate-100"></tbody>
             </table>
         </div>
-        <div id="profitMatrixWrap" class="hidden mt-5">
-            <h4 class="font-bold text-slate-800 text-xs mb-2" data-i18n="profit.matrixTitle">صافي الربح: شاحنة × شهر</h4>
-            <div class="overflow-x-auto">
-                <table class="w-full text-center text-[11px] text-slate-700">
-                    <thead id="profitMatrixHead" class="bg-slate-800 text-slate-200"></thead>
-                    <tbody id="profitMatrixBody" class="divide-y divide-slate-100"></tbody>
-                </table>
-            </div>
-        </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-4">
+    <div id="profitRoutesCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-4">
         <h3 class="font-bold text-slate-900 text-sm mb-1 flex items-center">
             <i class="fa-solid fa-route text-amber-500 ml-2"></i> <span data-i18n="profit.routesTitle">ربحية المسارات (من مدينة إلى مدينة)</span>
         </h3>
@@ -2684,46 +2687,6 @@
         <div class="chart-host profit-chart-host profit-chart-host--routes no-print">
             <canvas id="profitRouteChart" aria-label="route profit chart"></canvas>
             <div id="profitRouteChartEmpty" class="hidden text-xs text-slate-400 py-10 text-center" data-i18n="profit.noData">لا توجد بيانات</div>
-        </div>
-        <div class="overflow-x-auto mt-3">
-            <table class="w-full text-right text-xs text-slate-700">
-                <thead class="bg-slate-800 text-slate-200"><tr>
-                    <th class="p-2.5 rounded-r-xl" data-i18n="th.route">المسار</th><th class="p-2.5" data-i18n="th.completedTrips">الرحلات</th><th class="p-2.5" data-i18n="ui.totalRevenue">الإيراد</th><th class="p-2.5" data-i18n="th.avgRevenue">متوسط إيراد الرحلة</th><th class="p-2.5" data-i18n="th.avgDays">متوسط الأيام</th><th class="p-2.5" data-i18n="profit.commCost">العمولات</th><th class="p-2.5" data-i18n="th.allocCosts">وقود وصيانة (موزعة)</th><th class="p-2.5" data-i18n="profit.operating">الربح التشغيلي</th><th class="p-2.5" data-i18n="profit.margin">الهامش %</th><th class="p-2.5 rounded-l-xl" data-i18n="th.profitPerDay">ربح/يوم</th>
-                </tr></thead>
-                <tbody id="profitRouteTable" class="divide-y divide-slate-100"></tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-4">
-        <h3 class="font-bold text-slate-900 text-sm mb-1 flex items-center">
-            <i class="fa-solid fa-gauge-high text-amber-500 ml-2"></i> <span data-i18n="util.title">استغلال الأسطول وتأخير السائقين</span>
-        </h3>
-        <p id="utilBenchmarkNote" class="text-[11px] text-slate-500 mb-3 pb-2 border-b"></p>
-        <div class="kpi-strip kpi-strip-5 mb-4">
-            <div class="recv-kpi"><div class="recv-kpi-label" data-i18n="util.rate">نسبة استغلال الأسطول</div><div id="utilKpiRate" class="recv-kpi-value">—</div></div>
-            <div class="recv-kpi"><div class="recv-kpi-label" data-i18n="util.idleDays">أيام التوقف</div><div id="utilKpiIdle" class="recv-kpi-value">0</div></div>
-            <div class="recv-kpi recv-kpi-costs"><div class="recv-kpi-label" data-i18n="util.delayDays">أيام التأخير</div><div id="utilKpiDelayDays" class="recv-kpi-value">0</div></div>
-            <div class="recv-kpi recv-kpi-costs"><div class="recv-kpi-label" data-i18n="util.delayCost">إيراد ضائع بسبب التأخير (تقديري)</div><div id="utilKpiDelayCost" class="recv-kpi-value">0.00</div></div>
-            <div class="recv-kpi recv-kpi-margin"><div class="recv-kpi-label" data-i18n="util.delayShare">نسبته من الربح التشغيلي</div><div id="utilKpiDelayShare" class="recv-kpi-value">—</div></div>
-        </div>
-        <h4 class="font-bold text-slate-800 text-xs mb-2" data-i18n="util.trucksTitle">استغلال كل شاحنة</h4>
-        <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs text-slate-700">
-                <thead class="bg-slate-800 text-slate-200"><tr>
-                    <th class="p-2.5 rounded-r-xl" data-i18n="th.plate">رقم اللوحة</th><th class="p-2.5" data-i18n="th.periodDays">أيام الفترة</th><th class="p-2.5" data-i18n="th.tripDays">أيام الرحلات</th><th class="p-2.5" data-i18n="th.idleDays">أيام التوقف</th><th class="p-2.5" data-i18n="th.utilRate">الاستغلال %</th><th class="p-2.5" data-i18n="th.delayDays">أيام التأخير</th><th class="p-2.5 rounded-l-xl" data-i18n="th.delayCost">تكلفة التأخير</th>
-                </tr></thead>
-                <tbody id="profitUtilTable" class="divide-y divide-slate-100"></tbody>
-            </table>
-        </div>
-        <h4 class="font-bold text-slate-800 text-xs mt-5 mb-2" data-i18n="util.driversTitle">تأخير السائقين وأثره على الربحية</h4>
-        <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs text-slate-700">
-                <thead class="bg-slate-800 text-slate-200"><tr>
-                    <th class="p-2.5 rounded-r-xl" data-i18n="ui.driver">السائق</th><th class="p-2.5" data-i18n="th.measuredTrips">رحلات مقاسة</th><th class="p-2.5" data-i18n="th.avgDays">متوسط الأيام</th><th class="p-2.5" data-i18n="th.expectedDays">المتوقع (أيام)</th><th class="p-2.5" data-i18n="th.delayedTrips">رحلات متأخرة</th><th class="p-2.5" data-i18n="th.delayDays">أيام التأخير</th><th class="p-2.5 rounded-l-xl" data-i18n="th.delayCost">تكلفة التأخير</th>
-                </tr></thead>
-                <tbody id="profitDelayTable" class="divide-y divide-slate-100"></tbody>
-            </table>
         </div>
     </div>
 </main>
@@ -3247,7 +3210,7 @@
                 <div class="bg-white p-3 sm:p-4 rounded-2xl shadow-sm border border-slate-200">
                     <div class="mb-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
                         <div class="no-print min-w-0">
-                            <h2 class="text-base font-bold text-slate-900" data-i18n="page.maintenanceReport">تقرير حركة الصيانة</h2>
+                            <h2 id="maintReportTitle" class="text-base font-bold text-slate-900" data-i18n="maint.reportTrucks">تقرير صيانة الشاحنات والمقطورات</h2>
                         </div>
                         <div class="print-summary maint-rep-kpis shrink-0">
                             <div class="maint-kpi maint-kpi-cost">
@@ -3273,13 +3236,12 @@
                             <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.toDate">إلى تاريخ</label>
                             <input type="date" id="maintRepEndDate" onchange="loadMaintenanceReport()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                         </div>
-                        <div>
+                        <div id="maintRepKindWrap">
                             <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="maint.vehicleKind">نوع المركبة</label>
                             <select id="maintRepKindFilter" onchange="onMaintRepKindChange()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
-                                <option value="" data-i18n="maint.allKinds">جميع الأنواع</option>
-                                <option value="شاحنة" data-i18n="nav.trucks">الشاحنات</option>
-                                <option value="مقطورة" data-i18n="nav.trailers">المقطورات</option>
-                                <option value="أخرى" data-i18n="nav.otherVehicles">المركبات الأخرى</option>
+                                <option value="">الكل</option>
+                                <option value="شاحنة">الشاحنات</option>
+                                <option value="مقطورة">المقطورات</option>
                             </select>
                         </div>
                         <div>
@@ -3342,23 +3304,9 @@
                 </div>
                 <div class="maint-extra-card bg-white p-3 sm:p-4 rounded-2xl shadow-sm border border-slate-200 min-w-0">
                     <h3 class="font-bold text-slate-900 text-sm mb-1 flex items-center">
-                        <i class="fa-solid fa-coins ml-2 text-amber-500"></i> <span data-i18n="maint.cpkTitle">تكلفة الصيانة لكل كيلومتر</span>
-                    </h3>
-                    <p class="text-[11px] text-slate-500 mb-2 pb-2 border-b" data-i18n="maint.cpkNote">المسافة محسوبة من قراءات عداد تعبئات الوقود في الفترة نفسها.</p>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-center text-xs text-slate-700">
-                            <thead class="bg-slate-800 text-slate-200"><tr>
-                                <th class="p-2.5 rounded-r-xl" data-i18n="maint.vehicle">المركبة</th><th class="p-2.5" data-i18n="maint.count">عدد الصيانات</th><th class="p-2.5" data-i18n="maint.cost">التكلفة</th><th class="p-2.5" data-i18n="fuel.km">كم</th><th class="p-2.5 rounded-l-xl" data-i18n="maint.cpkCol">ر.س/كم</th>
-                            </tr></thead>
-                            <tbody id="maintCpkTable" class="divide-y divide-slate-100"></tbody>
-                        </table>
-                    </div>
-                </div>
-                <div class="maint-extra-card bg-white p-3 sm:p-4 rounded-2xl shadow-sm border border-slate-200 min-w-0">
-                    <h3 class="font-bold text-slate-900 text-sm mb-1 flex items-center">
                         <i class="fa-solid fa-screwdriver-wrench ml-2 text-amber-500"></i> <span data-i18n="maint.pmTitle">الصيانة الوقائية حسب عداد الكيلومترات (الحالة الحالية)</span>
                     </h3>
-                    <p class="text-[11px] text-slate-500 mb-2" data-i18n="maint.pmNote">يُقدَّر عداد آخر صيانة من أقرب قراءة وقود لتاريخها، والعداد الحالي من آخر تعبئة. عدّل الفاصل لكل نوع حسب جدول المصنّع.</p>
+                    <p id="maintPmNote" class="text-[11px] text-slate-500 mb-2" data-i18n="maint.pmNote">يُقدَّر عداد آخر صيانة من أقرب قراءة وقود لتاريخها، والعداد الحالي من آخر تعبئة. عدّل الفاصل لكل نوع حسب جدول المصنّع.</p>
                     <div id="maintPmSettings" class="no-print flex flex-wrap gap-x-5 gap-y-2 mb-3 pb-3 border-b"></div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-center text-xs text-slate-700">
@@ -3627,6 +3575,11 @@
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.healthExp">انتهاء التأمين الصحي</label>
                                 <input type="date" id="staffHealthExpiry" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.drivingAuth">تفويض القيادة</label>
+                                <input type="date" id="staffDrivingAuthExpiry" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                                <p class="text-[10px] text-slate-400 mt-1" data-i18n="ui.drivingAuthHint">تاريخ النهاية</p>
                             </div>
                         </div>
                         <div class="flex gap-2 pt-2">
@@ -4266,11 +4219,6 @@
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.departureDate">تاريخ المغادرة</label>
                     <input type="date" id="departureDate" required class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.expectedArrival">تاريخ الوصول المتوقع (اختياري)</label>
-                    <input type="date" id="expectedArrivalDate" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono">
-                    <p class="text-[11px] text-blue-600 mt-1.5 leading-5" data-i18n="f.expectedArrivalHint">اختيار تاريخ الوصول المتوقع يفيد في معرفة تأخر الشاحنة وتأثيره على ربحيتها.</p>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.selectedTruck">الشاحنة المختارة (الجاهزة فقط)</label>
@@ -5351,7 +5299,8 @@
                 ['driver_card_no', 'رقم بطاقة السائق', 'Driver card no.'],
                 ['driver_card_expiry', 'انتهاء بطاقة السائق', 'Driver card expiry', 'date'],
                 ['health_insurance_no', 'رقم التأمين الصحي', 'Health insurance no.'],
-                ['health_insurance_expiry', 'انتهاء التأمين الصحي', 'Health insurance expiry', 'date']
+                ['health_insurance_expiry', 'انتهاء التأمين الصحي', 'Health insurance expiry', 'date'],
+                ['driving_auth_expiry', 'تفويض القيادة', 'Driving authorization', 'date']
             ],
             user: [
                 ['username', 'اسم المستخدم', 'Username'],
@@ -10363,6 +10312,47 @@ function maintenanceProfitPlate(row, assignments) {
     return truckAssignedToTrailer(plate, row.service_date, assignments);
 }
 
+function collectAdminVehicleCosts(maintRows, fuelRows, adminPlates, assignments, startDate, endDate) {
+    const byPlate = new Map();
+    const ensure = (plate) => {
+        const key = String(plate || '').trim() || '—';
+        if (!byPlate.has(key)) byPlate.set(key, { plate: key, fuel: 0, maintenance: 0 });
+        return byPlate.get(key);
+    };
+    const isAdminPlate = (plate) => adminPlates.has(String(plate || '').trim());
+    (maintRows || []).forEach((row) => {
+        if (!tripInDateRange(row.service_date, startDate, endDate)) return;
+        const cost = parseFloat(row.cost) || 0;
+        if (!cost) return;
+        const kind = String(row.vehicle_kind || '').trim();
+        const plate = String(row.vehicle_plate || '').trim();
+        if (kind === 'مقطورة') {
+            const truck = truckAssignedToTrailer(plate, row.service_date, assignments);
+            if (truck && isAdminPlate(truck)) ensure(truck).maintenance += cost;
+            return;
+        }
+        if (kind === 'أخرى' || isAdminPlate(plate)) ensure(plate || '—').maintenance += cost;
+    });
+    (fuelRows || []).forEach((row) => {
+        if (isFuelBaselineRow(row)) return;
+        const plate = String(row.truck_plate || '').trim();
+        if (!isAdminPlate(plate) || !tripInDateRange(row.fill_date, startDate, endDate)) return;
+        const amount = fuelNum(row.amount);
+        if (!amount) return;
+        ensure(plate).fuel += amount;
+    });
+    const rows = [...byPlate.values()].map((row) => ({
+        plate: row.plate,
+        fuel: roundMoney(row.fuel),
+        maintenance: roundMoney(row.maintenance),
+        total: roundMoney(row.fuel + row.maintenance)
+    })).filter(row => Math.abs(row.total) > 0.009)
+        .sort((a, b) => b.total - a.total || a.plate.localeCompare(b.plate, 'ar'));
+    const fuel = roundMoney(rows.reduce((sum, row) => sum + row.fuel, 0));
+    const maintenance = roundMoney(rows.reduce((sum, row) => sum + row.maintenance, 0));
+    return { rows, fuel, maintenance, total: roundMoney(fuel + maintenance) };
+}
+
 async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selectedTruck = '', compareMode = 'month' } = {}) {
     const [tripsRes, fuelRes, maintRes, trucksRes, assignRes] = await Promise.all([
         fetchAllRows(client.from('trips').select('*')),
@@ -10403,8 +10393,7 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
         return byPlate.get(key);
     };
     const monthly = new Map();
-    const matrix = new Map();
-    const bumpMonth = (month, plate, field, amount) => {
+    const bumpMonth = (month, field, amount) => {
         if (!month) return;
         let m = monthly.get(month);
         if (!m) {
@@ -10412,11 +10401,6 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
             monthly.set(month, m);
         }
         m[field] += amount;
-        if (field === 'trips') return;
-        const key = String(plate || '').trim() || '—';
-        let pm = matrix.get(key);
-        if (!pm) { pm = new Map(); matrix.set(key, pm); }
-        pm.set(month, (pm.get(month) || 0) + (field === 'revenue' ? amount : -amount));
     };
 
     completed.forEach((trip) => {
@@ -10448,24 +10432,23 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
         .filter(trip => countsInTruckProfit(plateOf(trip)))
         .filter(trip => !selectedTruck || plateOf(trip) === selectedTruck);
     bucketTrips.forEach((trip) => {
-        const plate = plateOf(trip) || '—';
         const bucket = bucketOfDate(tripFiscalDate(trip));
-        bumpMonth(bucket, plate, 'trips', 1);
-        bumpMonth(bucket, plate, 'revenue', tripMoneyParts(trip).total);
-        bumpMonth(bucket, plate, 'commission', roundMoney(commissionAmount(trip)));
+        bumpMonth(bucket, 'trips', 1);
+        bumpMonth(bucket, 'revenue', tripMoneyParts(trip).total);
+        bumpMonth(bucket, 'commission', roundMoney(commissionAmount(trip)));
     });
     fuelRows.forEach((row) => {
         if (isFuelBaselineRow(row)) return;
         const plate = String(row.truck_plate || '').trim();
         if (!countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (compare !== 'year' && !tripInDateRange(row.fill_date, startDate, endDate)) return;
-        bumpMonth(bucketOfDate(row.fill_date), plate, 'fuel', fuelNum(row.amount));
+        bumpMonth(bucketOfDate(row.fill_date), 'fuel', fuelNum(row.amount));
     });
     maintRows.forEach((row) => {
         const plate = maintenanceProfitPlate(row, trailerAssignments);
         if (!plate || !countsInTruckProfit(plate) || (selectedTruck && plate !== selectedTruck)) return;
         if (compare !== 'year' && !tripInDateRange(row.service_date, startDate, endDate)) return;
-        bumpMonth(bucketOfDate(row.service_date), plate, 'maintenance', parseFloat(row.cost) || 0);
+        bumpMonth(bucketOfDate(row.service_date), 'maintenance', parseFloat(row.cost) || 0);
     });
 
     const rows = [...byPlate.values()]
@@ -10646,12 +10629,13 @@ async function buildTruckProfitAnalysis({ startDate = '', endDate = '', selected
     utilRows.sort((a, b) => b.idleDays - a.idleDays);
     const delayDays = drivers.reduce((s, d) => s + d.delayDays, 0);
     const delayCost = drivers.reduce((s, d) => s + d.delayCost, 0);
+    const admin = collectAdminVehicleCosts(maintRows, fuelRows, adminPlates, trailerAssignments, startDate, endDate);
 
     return {
         rows,
+        admin,
         compare,
         monthly: monthlyRows,
-        matrix,
         routes,
         util: {
             rows: utilRows,
@@ -10681,19 +10665,26 @@ function sizeProfitChartHosts() {
 }
 
 function renderTruckProfitExtras(analysis, selectedTruck) {
-    sizeProfitChartHosts();
     const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
     const yearly = analysis.compare === 'year';
+    const truckCard = document.getElementById('profitTruckCard');
+    const periodCard = document.getElementById('profitPeriodCard');
+    if (truckCard && periodCard) {
+        if (yearly) periodCard.after(truckCard);
+        else periodCard.before(truckCard);
+        truckCard.classList.toggle('mt-4', yearly);
+    }
+    document.getElementById('profitRoutesCard')?.classList.toggle('hidden', yearly);
+    sizeProfitChartHosts();
     const bucketLabel = (key) => yearly ? String(key) : reportMonthLabel(key);
     const titleKey = yearly ? 'profit.yearlyTitle' : 'profit.monthlyTitle';
-    setText('profitMonthlyTitle', selectedTruck ? `${t(titleKey)} — ${plateLabel(selectedTruck)}` : `${t(titleKey)} — ${t('profit.fleetTotal')}`);
+    const periodTitle = yearly && !selectedTruck
+        ? t('profit.yearlyFleetTitle')
+        : (selectedTruck ? `${t(titleKey)} — ${plateLabel(selectedTruck)}` : `${t(titleKey)} — ${t('profit.fleetTotal')}`);
+    setText('profitMonthlyTitle', periodTitle);
     setText('profitBucketHead', yearly ? t('th.year') : t('th.month'));
-    const compareHint = document.getElementById('profitCompareHint');
-    if (compareHint) {
-        compareHint.textContent = yearly ? t('profit.yearHint') : '';
-        compareHint.classList.toggle('hidden', !yearly);
-    }
+    document.getElementById('profitCompareHint')?.classList.add('hidden');
     const tone = (v) => (v < -0.009 ? 'text-rose-700' : 'text-emerald-700');
     const noData = (cols) => `<tr><td colspan="${cols}" class="text-center p-6 text-slate-400">${escapeHtml(t('profit.noData'))}</td></tr>`;
     const compact = isCompactChartsViewport();
@@ -10729,44 +10720,9 @@ function renderTruckProfitExtras(analysis, selectedTruck) {
         };
     })() : null);
 
-    // ----- matrix (truck x month) -----
-    const matrixWrap = document.getElementById('profitMatrixWrap');
-    const months = monthly.map(m => m.month).slice(-12);
-    const showMatrix = !selectedTruck && months.length > 0 && analysis.matrix.size > 0;
-    if (matrixWrap) matrixWrap.classList.toggle('hidden', !showMatrix);
-    if (showMatrix) {
-        setHtml('profitMatrixHead', `<tr><th class="p-2 rounded-r-xl">${escapeHtml(t('th.plate'))}</th>${months.map(m => `<th class="p-2">${escapeHtml(bucketLabel(m))}</th>`).join('')}<th class="p-2 rounded-l-xl">${escapeHtml(t('th.total'))}</th></tr>`);
-        const plates = [...analysis.matrix.entries()]
-            .map(([plate, pm]) => ({ plate, pm, total: months.reduce((s, m) => s + (pm.get(m) || 0), 0) }))
-            .sort((a, b) => b.total - a.total);
-        setHtml('profitMatrixBody', plates.map(({ plate, pm, total }) => `
-            <tr class="hover:bg-slate-50">
-                <td class="p-2 font-black font-mono text-slate-900">${escapeHtml(plateLabel(plate))}</td>
-                ${months.map((m) => {
-                    const v = pm.get(m);
-                    return v == null ? '<td class="p-2 text-slate-300">—</td>' : `<td class="p-2 font-mono ${tone(v)}" dir="ltr">${Math.round(v).toLocaleString('en-US')}</td>`;
-                }).join('')}
-                <td class="p-2 font-mono font-black ${tone(total)}" dir="ltr">${Math.round(total).toLocaleString('en-US')}</td>
-            </tr>`).join(''));
-    }
-
     // ----- routes -----
     const routes = analysis.routes || [];
-    setHtml('profitRouteTable', routes.length ? routes.map((r) => `
-        <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-bold text-slate-900">${escapeHtml(r.key === '—' ? '—' : tripFromToText({ from_city: r.from, to_city: r.to }))}</td>
-            <td class="p-2.5 font-mono">${r.trips.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono font-bold">${formatSAR(r.revenue)}</td>
-            <td class="p-2.5 font-mono">${formatSAR(r.avgRevenue)}</td>
-            <td class="p-2.5 font-mono">${r.avgDays.toFixed(1)}</td>
-            <td class="p-2.5 font-mono">${formatSAR(r.commission)}</td>
-            <td class="p-2.5 font-mono">${formatSAR(r.allocated)}</td>
-            <td class="p-2.5 font-mono font-black ${tone(r.profit)}">${formatSAR(r.profit)}</td>
-            <td class="p-2.5 font-mono">${escapeHtml(pctText(r.margin))}</td>
-            <td class="p-2.5 font-mono">${formatSAR(r.profitPerDay)}</td>
-        </tr>`).join('') : noData(10));
-
-    const topRoutes = routes.filter(r => r.key !== '—').slice(0, 10);
+    const topRoutes = routes.filter(r => r.key !== '—' && r.trips > 1).slice(0, 10);
     drawReportChart('profitRouteChart', topRoutes.length ? (() => {
         const d = fuelChartDefaults();
         return {
@@ -10784,7 +10740,27 @@ function renderTruckProfitExtras(analysis, selectedTruck) {
             options: {
                 ...d,
                 indexAxis: 'y',
-                plugins: { ...d.plugins, legend: { display: false } },
+                plugins: {
+                    ...d.plugins,
+                    legend: { display: false },
+                    tooltip: {
+                        ...d.plugins.tooltip,
+                        callbacks: {
+                            title: (items) => items[0]?.label || '',
+                            label: (item) => {
+                                const row = topRoutes[item.dataIndex];
+                                if (!row) return '';
+                                return [
+                                    `${t('th.completedTrips')}: ${row.trips.toLocaleString('en-US')}`,
+                                    `${t('ui.totalRevenue')}: ${formatMoney(row.revenue)}`,
+                                    `${t('profit.commCost')}: ${formatMoney(row.commission)}`,
+                                    `${t('profit.operating')}: ${formatMoney(row.profit)}`,
+                                    `${t('profit.margin')}: ${pctText(row.margin)}`
+                                ];
+                            }
+                        }
+                    }
+                },
                 scales: {
                     x: { ...d.scales.y, ticks: { ...d.scales.y.ticks, callback: (v) => Number(v).toLocaleString('en-US') } },
                     y: { ...d.scales.x, ticks: { ...d.scales.x.ticks, maxRotation: 0, minRotation: 0, autoSkip: false } }
@@ -10792,44 +10768,6 @@ function renderTruckProfitExtras(analysis, selectedTruck) {
             }
         };
     })() : null);
-
-    // ----- utilization + delay -----
-    const u = analysis.util;
-    const tt = u.totals;
-    setText('utilKpiRate', pctText(tt.util));
-    setText('utilKpiIdle', (tt.idleDays || 0).toLocaleString('en-US'));
-    setText('utilKpiDelayDays', (tt.delayDays || 0).toLocaleString('en-US'));
-    setHtml('utilKpiDelayCost', formatSAR(tt.delayCost || 0));
-    setText('utilKpiDelayShare', pctText(tt.delayShare));
-    setText('utilBenchmarkNote', `${t('util.note')} (${(tt.plannedTrips || 0).toLocaleString('en-US')} ${t('util.plannedTrips')} · ${tt.benchmarkRoutes.toLocaleString('en-US')} ${t('util.benchmarkRoutes')})`);
-
-    setHtml('profitUtilTable', u.rows.length ? u.rows.map((x) => {
-        const utilTone = x.util == null ? 'text-slate-400' : (x.util >= 70 ? 'text-emerald-700' : (x.util >= 40 ? 'text-amber-700' : 'text-rose-700'));
-        return `
-        <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-black font-mono text-slate-900">${escapeHtml(plateLabel(x.plate))}</td>
-            <td class="p-2.5 font-mono">${x.totalDays.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono">${x.busyDays.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono">${x.idleDays.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono font-black ${utilTone}">${escapeHtml(pctText(x.util))}</td>
-            <td class="p-2.5 font-mono ${x.delayDays > 0 ? 'text-rose-700 font-bold' : ''}">${x.delayDays.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono ${x.delayCost > 0 ? 'text-rose-700 font-bold' : ''}">${formatSAR(x.delayCost)}</td>
-        </tr>`;
-    }).join('') : noData(7));
-
-    setHtml('profitDelayTable', u.drivers.length ? u.drivers.map((d) => {
-        const delayRate = d.measured ? (d.delayedTrips / d.measured) * 100 : null;
-        return `
-        <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-bold text-slate-900">${escapeHtml(localizedName('person', d.driver))}</td>
-            <td class="p-2.5 font-mono">${d.measured.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono">${(d.actualDays / d.measured).toFixed(1)}</td>
-            <td class="p-2.5 font-mono">${(d.expectedDays / d.measured).toFixed(1)}</td>
-            <td class="p-2.5 font-mono">${d.delayedTrips.toLocaleString('en-US')} <span class="text-slate-400">(${escapeHtml(pctText(delayRate, 0))})</span></td>
-            <td class="p-2.5 font-mono ${d.delayDays > 0 ? 'text-rose-700 font-bold' : ''}">${d.delayDays.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono ${d.delayCost > 0 ? 'text-rose-700 font-bold' : ''}">${formatSAR(roundMoney(d.delayCost))}</td>
-        </tr>`;
-    }).join('') : noData(7));
     void compact;
 }
 
@@ -10935,12 +10873,44 @@ const PM_TYPES = [
 ];
 const PM_STORAGE_KEY = 'fleetop_pm_intervals';
 let pmIntervalSaved = null;
+let pmIntervalSavedKey = '';
+let maintReportScope = 'fleet';
+
+function pmStorageKey() {
+    const cid = typeof currentCompanyId === 'function' ? currentCompanyId() : null;
+    const prefix = maintReportScope === 'admin' ? PM_STORAGE_KEY + ':admin' : PM_STORAGE_KEY;
+    return cid != null && cid !== '' ? prefix + ':' + cid : prefix;
+}
+
+function parsePmKm(value) {
+    const mapped = String(value ?? '')
+        .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+        .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+        .replace(/[^\d.]/g, '');
+    const n = Math.round(Number(mapped));
+    return n > 0 ? n : 0;
+}
 
 function readPmIntervalStore() {
-    if (pmIntervalSaved) return pmIntervalSaved;
-    try { pmIntervalSaved = JSON.parse(localStorage.getItem(PM_STORAGE_KEY) || '{}') || {}; } catch (e) { pmIntervalSaved = {}; }
-    if (!pmIntervalSaved || typeof pmIntervalSaved !== 'object') pmIntervalSaved = {};
+    const key = pmStorageKey();
+    if (pmIntervalSaved && pmIntervalSavedKey === key) return pmIntervalSaved;
+    let parsed = {};
+    try {
+        let raw = localStorage.getItem(key);
+        if (raw == null && maintReportScope !== 'admin') raw = localStorage.getItem(PM_STORAGE_KEY);
+        raw = raw || '{}';
+        parsed = JSON.parse(raw) || {};
+    } catch (e) { parsed = {}; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
+    pmIntervalSaved = parsed;
+    pmIntervalSavedKey = key;
     return pmIntervalSaved;
+}
+
+function writePmIntervalStore(saved) {
+    pmIntervalSaved = saved;
+    pmIntervalSavedKey = pmStorageKey();
+    try { localStorage.setItem(pmIntervalSavedKey, JSON.stringify(saved)); } catch (e) { /* يبقى محفوظاً في الذاكرة */ }
 }
 
 function pmIntervals() {
@@ -10948,23 +10918,43 @@ function pmIntervals() {
     return PM_TYPES.map(p => ({ type: p.type, km: Number(saved[p.type]) > 0 ? Math.round(Number(saved[p.type])) : p.km }));
 }
 
-function savePmInterval(index, value) {
+function applyPmIntervalInput(index, n) {
+    const field = document.querySelector('#maintPmSettings input[data-pm-index="' + Number(index) + '"]');
+    if (!field || document.activeElement === field) return;
+    const text = String(n);
+    field.defaultValue = text;
+    if (field.value !== text) field.value = text;
+}
+
+function savePmInterval(index, value, commit) {
     const base = PM_TYPES[Number(index)];
     if (!base) return;
     clearTimeout(savePmInterval._timer);
-    const n = Math.round(Number(String(value ?? '').replace(/[^\d.]/g, '')));
-    if (!(n > 0)) return;
+    const n = parsePmKm(value);
+    if (!n) return;
     const saved = readPmIntervalStore();
-    if (Number(saved[base.type]) === n) return;
-    saved[base.type] = n;
-    pmIntervalSaved = saved;
-    try { localStorage.setItem(PM_STORAGE_KEY, JSON.stringify(saved)); } catch (e) { /* يبقى محفوظاً في الذاكرة */ }
-    renderMaintenanceInsights(filterMaintenanceRows(maintenanceReportCache, 'maintRepVehicleFilter', 'maintRepTypeFilter'));
+    const changed = Number(saved[base.type]) !== n;
+    if (changed) {
+        saved[base.type] = n;
+        writePmIntervalStore(saved);
+    }
+    const refresh = () => {
+        applyPmIntervalInput(index, Number(readPmIntervalStore()[base.type]) || n);
+        if (!changed) return;
+        renderMaintenanceInsights(
+            filterMaintenanceRows(maintenanceReportCache, 'maintRepVehicleFilter', 'maintRepTypeFilter'),
+            { skipInputs: true }
+        );
+    };
+    // لا نكتب في الحقل داخل حدث الخروج نفسه؛ بعض المتصفحات تعيد ١٠٠٠٠ بعد انتهاء الحدث
+    if (commit) {
+        setTimeout(refresh, 0);
+        setTimeout(() => applyPmIntervalInput(index, n), 80);
+    } else savePmInterval._timer = setTimeout(refresh, 300);
 }
 
 function savePmIntervalSoon(index, value) {
-    clearTimeout(savePmInterval._timer);
-    savePmInterval._timer = setTimeout(() => savePmInterval(index, value), 350);
+    savePmInterval(index, value, false);
 }
 
 function maintKmByPlate(startDate, endDate) {
@@ -10978,57 +10968,52 @@ function maintKmByPlate(startDate, endDate) {
     return kmMap;
 }
 
-function renderMaintenanceInsights(rows) {
-    const cpkBody = document.getElementById('maintCpkTable');
+function renderMaintenanceInsights(rows, options) {
     const pmHead = document.getElementById('maintPmHead');
     const pmBody = document.getElementById('maintPmTable');
-    if (!cpkBody || !pmBody) return;
+    if (!pmBody) return;
     const start = document.getElementById('maintRepStartDate')?.value || '';
     const end = document.getElementById('maintRepEndDate')?.value || '';
     const kmMap = maintKmByPlate(start, end);
 
-    // --- cost per km ---
     const byPlate = new Map();
     (rows || []).forEach((row) => {
         const plate = String(row.vehicle_plate || '').trim() || '—';
-        if (!byPlate.has(plate)) byPlate.set(plate, { plate, count: 0, cost: 0 });
-        const agg = byPlate.get(plate);
-        agg.count += 1;
-        agg.cost += parseFloat(row.cost) || 0;
+        if (!byPlate.has(plate)) byPlate.set(plate, { plate, cost: 0 });
+        byPlate.get(plate).cost += parseFloat(row.cost) || 0;
     });
-    const list = [...byPlate.values()].map(x => ({ ...x, km: kmMap.get(x.plate) || 0 }))
-        .map(x => ({ ...x, cpk: x.km > 0 ? x.cost / x.km : null }))
-        .sort((a, b) => (b.cpk ?? -1) - (a.cpk ?? -1) || b.cost - a.cost);
-    const withKm = list.filter(x => x.km > 0);
-    const sumCost = withKm.reduce((s, x) => s + x.cost, 0);
-    const sumKm = withKm.reduce((s, x) => s + x.km, 0);
+    let sumCost = 0;
+    let sumKm = 0;
+    byPlate.forEach((agg) => {
+        const km = kmMap.get(agg.plate) || 0;
+        if (!(km > 0)) return;
+        sumCost += agg.cost;
+        sumKm += km;
+    });
     const fleetCpk = sumKm > 0 ? sumCost / sumKm : null;
     const cpkText = fleetCpk == null ? '—' : fleetCpk.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     ['maintCostPerKm', 'maintPrintCpk'].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = cpkText; });
-    cpkBody.innerHTML = list.length ? list.map((x) => `
-        <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-black font-mono text-slate-900">${escapeHtml(plateLabel(x.plate))}</td>
-            <td class="p-2.5 font-mono">${x.count.toLocaleString('en-US')}</td>
-            <td class="p-2.5 font-mono font-bold text-amber-700">${formatSAR(roundMoney(x.cost))}</td>
-            <td class="p-2.5 font-mono">${x.km > 0 ? escapeHtml(formatFuelNumber(x.km, 0)) : '—'}</td>
-            <td class="p-2.5 font-mono font-black ${fleetCpk != null && x.cpk != null && x.cpk > fleetCpk * 1.25 ? 'text-rose-700' : ''}">${x.cpk == null ? '—' : x.cpk.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</td>
-        </tr>`).join('') : `<tr><td colspan="5" class="text-center p-5 text-slate-400">${escapeHtml(t('maint.empty'))}</td></tr>`;
 
     // --- preventive by odometer ---
     const intervals = pmIntervals();
     const settings = document.getElementById('maintPmSettings');
-    if (settings) {
+    const skipInputs = !!(options && options.skipInputs);
+    if (settings && !skipInputs) {
         const existing = [...settings.querySelectorAll('input[data-pm-index]')];
         const same = existing.length === intervals.length && existing.every((input, i) => input.getAttribute('data-pm-type') === intervals[i].type);
         if (!same) {
             settings.innerHTML = intervals.map((p, i) => `
             <label class="flex items-center gap-2 text-[11px] font-bold text-slate-600">
                 <span>${escapeHtml(maintenanceTypeLabel(p.type))}</span>
-                <input type="text" inputmode="numeric" data-pm-index="${i}" data-pm-type="${escapeHtml(p.type)}" value="${p.km}" oninput="savePmIntervalSoon(${i}, this.value)" onchange="savePmInterval(${i}, this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();savePmInterval(${i}, this.value);}" class="w-24 h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:border-amber-500">
+                <input type="text" inputmode="numeric" autocomplete="off" data-pm-index="${i}" data-pm-type="${escapeHtml(p.type)}" value="${p.km}" oninput="savePmIntervalSoon(${i}, this.value)" onblur="savePmInterval(${i}, this.value, true)" onkeydown="if(event.key==='Enter'){event.preventDefault();savePmInterval(${i}, this.value, true); this.blur();}" class="w-24 h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:border-amber-500">
                 <span class="text-slate-400">${escapeHtml(t('rep.km'))}</span>
             </label>`).join('');
         } else if (!settings.contains(document.activeElement)) {
-            existing.forEach((input, i) => { input.value = String(intervals[i].km); });
+            existing.forEach((input, i) => {
+                const text = String(intervals[i].km);
+                input.defaultValue = text;
+                input.value = text;
+            });
         }
     }
     if (pmHead) {
@@ -11040,6 +11025,8 @@ function renderMaintenanceInsights(rows) {
     (maintFuelCache || []).forEach((row) => {
         const plate = String(row.truck_plate || '').trim();
         if (!plate || (filterPlate && plate !== filterPlate)) return;
+        const adminPlate = maintPlateIsAdmin(plate);
+        if (maintReportScope === 'admin' ? !adminPlate : adminPlate) return;
         if (!fuelByPlate.has(plate)) fuelByPlate.set(plate, []);
         fuelByPlate.get(plate).push(row);
     });
@@ -11049,8 +11036,8 @@ function renderMaintenanceInsights(rows) {
     (maintAllRowsCache || []).forEach((r) => {
         const plate = String(r.vehicle_plate || '').trim();
         if (!plate || (filterPlate && plate !== filterPlate) || !hasOdo(r)) return;
-        const maintKind = String(r.vehicle_kind || 'شاحنة').trim();
-        if (maintKind === 'أخرى' || maintKind === 'مقطورة') return;
+        const maintKind = maintenanceRowKind(r);
+        if (maintReportScope === 'admin' ? maintKind !== 'أخرى' : maintKind !== 'شاحنة') return;
         if (!maintOdoByPlate.has(plate)) maintOdoByPlate.set(plate, []);
         maintOdoByPlate.get(plate).push(r);
     });
@@ -11069,7 +11056,7 @@ function renderMaintenanceInsights(rows) {
         if (!(currentOdo > 0)) return;
         const cells = intervals.map((p) => {
             const services = (maintAllRowsCache || [])
-                .filter(r => String(r.vehicle_plate || '').trim() === plate && String(r.maintenance_type || '').trim() === p.type)
+                .filter(r => String(r.vehicle_plate || '').trim() === plate && String(r.maintenance_type || '').trim() === p.type && (maintReportScope === 'admin' ? maintenanceRowKind(r) === 'أخرى' : maintenanceRowKind(r) === 'شاحنة'))
                 .sort((a, b) => dateOnly(b.service_date).localeCompare(dateOnly(a.service_date)));
             const last = services[0];
             if (!last) return { status: 'none' };
@@ -11189,9 +11176,11 @@ async function buildTruckProfitabilityRows({ startDate = '', endDate = '', selec
         ensure(plate).maintenance += parseFloat(row.cost) || 0;
     });
 
-    return [...byPlate.values()]
+    const result = [...byPlate.values()]
         .map(finalizeTruckProfitRow)
         .sort((a, b) => b.profit - a.profit || b.revenue - a.revenue || a.plate.localeCompare(b.plate, 'ar'));
+    result.adminMaint = collectAdminVehicleCosts(maintRows, fuelRows, adminPlates, trailerAssignments, startDate, endDate).maintenance;
+    return result;
 }
 
 function summarizeTruckProfitRows(rows) {
@@ -11243,8 +11232,15 @@ async function generateTruckProfitReport() {
         const compareMode = document.getElementById('profitCompareMode')?.value === 'year' ? 'year' : 'month';
         const analysis = await buildTruckProfitAnalysis({ startDate, endDate, selectedTruck, compareMode });
         const rows = analysis.rows;
+        const admin = analysis.admin || { rows: [], fuel: 0, maintenance: 0, total: 0 };
+        const adminMaint = roundMoney(selectedTruck ? 0 : (admin.maintenance || 0));
         const summary = summarizeTruckProfitRows(rows);
+        if (adminMaint) {
+            summary.profit = roundMoney(summary.profit - adminMaint);
+            summary.margin = summary.revenue > 0.009 ? roundMoney((summary.profit / summary.revenue) * 100) : null;
+        }
         renderTruckProfitExtras(analysis, selectedTruck);
+        renderProfitAdminMaint(adminMaint, selectedTruck);
 
         const revEl = document.getElementById('profitTotalRevenue');
         const costEl = document.getElementById('profitTotalCosts');
@@ -11267,6 +11263,7 @@ async function generateTruckProfitReport() {
         const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
         setHtml('profitPrintRevenue', formatSAR(summary.revenue));
         setHtml('profitPrintCosts', formatSAR(summary.costs));
+        setHtml('profitPrintAdmin', formatSAR(adminMaint));
         setHtml('profitPrintOperating', formatSAR(summary.profit));
         setText('profitPrintMargin', summary.margin == null ? '—' : `${summary.margin.toFixed(1)}%`);
         setText('profitPrintTrips', summary.trips.toLocaleString('en-US'));
@@ -11297,6 +11294,21 @@ async function generateTruckProfitReport() {
             tbody.innerHTML = `<tr><td colspan="8" class="text-center p-8 text-rose-500">${escapeHtml(t('profit.loadFailed') || 'تعذر حساب ربحية الشاحنات')}</td></tr>`;
         }
     }
+}
+
+function renderProfitAdminMaint(amount, selectedTruck) {
+    const kpi = document.getElementById('profitAdminMaintKpi');
+    const strip = document.getElementById('profitKpiStrip');
+    const printRow = document.getElementById('profitPrintAdminRow');
+    const valueEl = document.getElementById('profitAdminMaint');
+    const truckOnly = !!selectedTruck;
+    if (kpi) kpi.classList.toggle('hidden', truckOnly);
+    if (printRow) printRow.classList.toggle('hidden', truckOnly);
+    if (strip) {
+        strip.classList.toggle('kpi-strip-6', !truckOnly);
+        strip.classList.toggle('kpi-strip-5', truckOnly);
+    }
+    if (valueEl) valueEl.innerHTML = formatSAR(amount || 0);
 }
 
 async function resetTruckProfitFilters() {
@@ -13260,6 +13272,77 @@ function isStaffBlockedStatus(status) {
         || s === 'متوقف مؤقتاً' || s === 'مستقيل';
 }
 
+function isResignedStaff(person) {
+    return String(person?.status || '').trim() === 'مستقيل';
+}
+
+function knownStaffRows() {
+    const map = new Map();
+    const add = (person) => {
+        if (!person || !String(person.name || '').trim()) return;
+        const key = person.id != null ? `id:${person.id}` : `n:${normalizeArabicKey(person.name).toLowerCase()}`;
+        if (!map.has(key)) map.set(key, person);
+    };
+    Object.values(allDriversById || {}).forEach(add);
+    (typeof dashboardExpiryCache !== 'undefined' ? dashboardExpiryCache?.drivers : []).forEach(add);
+    (typeof expiryProfileCache !== 'undefined' ? expiryProfileCache?.drivers : []).forEach(add);
+    return [...map.values()];
+}
+
+function compactDocId(value) {
+    return String(value || '')
+        .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+        .replace(/\s+/g, '')
+        .toLowerCase();
+}
+
+function personMatchNames(person) {
+    const names = [person?.name];
+    const hit = nameTranslations.get(nameTranslationKey('person', person?.name || ''));
+    if (hit?.en_name) names.push(hit.en_name);
+    return names
+        .map(name => normalizeArabicKey(name).toLowerCase())
+        .filter(name => name.length >= 3);
+}
+
+function textNamesResignedPerson(text, person) {
+    const hay = normalizeArabicKey(text).toLowerCase();
+    if (!hay) return false;
+    return personMatchNames(person).some(name => {
+        if (hay === name) return true;
+        return name.includes(' ') && (hay.includes(name) || name.includes(hay));
+    });
+}
+
+function facilityDocMatchesResigned(doc, staffRows) {
+    const pool = (Array.isArray(staffRows) && staffRows.length) ? staffRows : knownStaffRows();
+    const resigned = pool.filter(isResignedStaff);
+    if (!resigned.length || !doc) return false;
+    const number = compactDocId(doc.doc_number);
+    return resigned.some(person => {
+        if (textNamesResignedPerson(doc.title, person) || textNamesResignedPerson(doc.notes, person)) return true;
+        if (number.length < 4) return false;
+        return [person.iqama_no, person.passport_no, person.license_no, person.driver_card_no, person.health_insurance_no]
+            .some(value => {
+                const id = compactDocId(value);
+                return id.length >= 4 && id === number;
+            });
+    });
+}
+
+async function ensureStaffForAlerts() {
+    if (knownStaffRows().length) return;
+    try {
+        const { data, error } = await client.from('drivers').select('id,name,status,iqama_no,passport_no,license_no,driver_card_no,health_insurance_no');
+        if (error || !Array.isArray(data)) return;
+        data.forEach(dr => {
+            allDriversById[dr.id] = { ...(allDriversById[dr.id] || {}), ...dr };
+        });
+        if (typeof dashboardExpiryCache !== 'undefined' && dashboardExpiryCache) dashboardExpiryCache.drivers = data;
+    } catch (_) {}
+}
+
 function normalizeStaffStatusValue(status) {
     const s = String(status || '').trim();
     if (s === 'موقوف') return 'موقوف عن العمل';
@@ -13350,30 +13433,77 @@ function maintenanceRowKind(row) {
     return rawKind === 'أخرى' || rawKind === 'مقطورة' ? rawKind : 'شاحنة';
 }
 
+function maintPlateIsAdmin(plate) {
+    const key = String(plate || '').trim();
+    return (maintenanceVehicles || []).some(row => String(row.plate || '').trim() === key && !isCargoTruck(row));
+}
+
+function maintVehicleOptions(kind, rows) {
+    return rows.map(row => {
+        const id = String(kind === 'مقطورة' ? row.trailer_no : row.plate || '').trim();
+        if (!id) return '';
+        const extra = kind === 'مقطورة' ? tv(String(row.trailer_type || '').trim()) : String(row.model || '').trim();
+        const name = kind === 'مقطورة' ? id : plateLabel(id);
+        return `<option value="${escapeHtml(kind + '::' + id)}">${escapeHtml(extra ? `${name} · ${extra}` : name)}</option>`;
+    }).join('');
+}
+
 function fillMaintenanceVehicleFilterSelect(selectId) {
     const select = document.getElementById(selectId);
     if (!select) return;
     const current = select.value;
-    const kind = document.getElementById('maintRepKindFilter')?.value || '';
+    const admin = maintReportScope === 'admin';
+    const kind = admin ? 'أخرى' : (document.getElementById('maintRepKindFilter')?.value || '');
     let options = '';
-    if (kind === 'شاحنة' || kind === 'أخرى') {
-        options = maintenanceVehicles.filter(row => kind === 'أخرى' ? !isCargoTruck(row) : isCargoTruck(row)).map(row => {
-            const plate = String(row.plate || '').trim();
-            const model = String(row.model || '').trim();
-            return `<option value="${escapeHtml(kind + '::' + plate)}">${escapeHtml(model ? `${plateLabel(plate)} · ${model}` : plateLabel(plate))}</option>`;
-        }).join('');
+    if (kind === 'شاحنة') {
+        options = maintVehicleOptions('شاحنة', (maintenanceVehicles || []).filter(isCargoTruck));
     } else if (kind === 'مقطورة') {
-        options = (trailerCache || []).map(row => {
-            const no = String(row.trailer_no || '').trim();
-            if (!no) return '';
-            const type = String(row.trailer_type || '').trim();
-            return `<option value="${escapeHtml('مقطورة::' + no)}">${escapeHtml(type ? `${no} · ${tv(type)}` : no)}</option>`;
-        }).join('');
+        options = maintVehicleOptions('مقطورة', trailerCache || []);
+    } else if (kind === 'أخرى') {
+        options = maintVehicleOptions('أخرى', (maintenanceVehicles || []).filter(row => !isCargoTruck(row)));
+    } else {
+        options = maintVehicleOptions('شاحنة', (maintenanceVehicles || []).filter(isCargoTruck))
+            + maintVehicleOptions('مقطورة', trailerCache || []);
     }
-    select.disabled = !kind;
-    select.innerHTML = `<option value="">${escapeHtml(kind ? t('maint.allOfKind') : t('maint.allVehicles'))}</option>` + options;
+    select.disabled = false;
+    const emptyLabel = kind === 'أخرى' ? t('maint.allOtherVehicles') : t('ui.all');
+    select.innerHTML = `<option value="">${escapeHtml(emptyLabel)}</option>` + options;
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
     else select.value = '';
+}
+
+function applyMaintReportScope() {
+    const admin = maintReportScope === 'admin';
+    const kindWrap = document.getElementById('maintRepKindWrap');
+    const kindSelect = document.getElementById('maintRepKindFilter');
+    const title = document.getElementById('maintReportTitle');
+    const pmNote = document.getElementById('maintPmNote');
+    if (kindWrap) kindWrap.classList.toggle('hidden', admin);
+    if (title) {
+        const key = admin ? 'maint.reportAdmin' : 'maint.reportTrucks';
+        title.dataset.i18n = key;
+        title.textContent = t(key);
+    }
+    if (pmNote) {
+        const key = admin ? 'maint.pmNoteAdmin' : 'maint.pmNote';
+        pmNote.dataset.i18n = key;
+        pmNote.textContent = t(key);
+    }
+    if (kindSelect) {
+        if (admin) {
+            kindSelect.innerHTML = `<option value="أخرى">${escapeHtml(t('nav.otherVehicles'))}</option>`;
+            kindSelect.value = 'أخرى';
+        } else {
+            const current = ['', 'شاحنة', 'مقطورة'].includes(kindSelect.value) ? kindSelect.value : '';
+            kindSelect.innerHTML = `<option value="">${escapeHtml(t('ui.all'))}</option><option value="شاحنة">${escapeHtml(t('nav.trucks'))}</option><option value="مقطورة">${escapeHtml(t('nav.trailers'))}</option>`;
+            kindSelect.value = current;
+        }
+    }
+    if (pmIntervalSavedKey !== pmStorageKey()) {
+        pmIntervalSaved = null;
+        pmIntervalSavedKey = '';
+    }
+    fillMaintenanceVehicleFilterSelect('maintRepVehicleFilter');
 }
 
 function onMaintRepKindChange() {
@@ -13416,12 +13546,15 @@ function maintenanceEnteredAt(row) {
 }
 
 function filterMaintenanceRows(rows, vehicleFilterId, typeFilterId) {
-    const kindFilter = document.getElementById('maintRepKindFilter')?.value || '';
+    const kindFilter = maintReportScope === 'admin' ? 'أخرى' : (document.getElementById('maintRepKindFilter')?.value || '');
     const vehicle = document.getElementById(vehicleFilterId)?.value || '';
     const type = document.getElementById(typeFilterId)?.value || '';
     return (rows || []).filter(row => {
         const kind = maintenanceRowKind(row);
-        if (kindFilter && kind !== kindFilter) return false;
+        if (maintReportScope === 'admin') {
+            if (kind !== 'أخرى') return false;
+        } else if (kind === 'أخرى') return false;
+        else if (kindFilter && kind !== kindFilter) return false;
         if (vehicle && `${kind}::${row.vehicle_plate || ''}` !== vehicle) return false;
         if (type) {
             const rowType = String(row.maintenance_type || '').trim();
@@ -13848,6 +13981,20 @@ function fuelIssueBlocksConsumption(issue) {
 
 /** سعة خزان الشاحنة (لتر) لكل لوحة — تُحمَّل من جدول الشاحنات */
 let truckTankCapacityByPlate = new Map();
+
+/** تاريخ نهاية تفويض القيادة. دالة الحفظ العامة لا تعرف العمود، فيُحفظ بعدها مباشرة. */
+async function saveDriverDrivingAuth(driverId, expiry) {
+    if (driverId == null || driverId === '') return false;
+    const value = expiry ? String(expiry).slice(0, 10) : null;
+    const { error } = await client.rpc('fleetop_set_driver_driving_auth', { p_id: driverId, p_expiry: value });
+    if (!error) return true;
+    const res = await client.from('drivers').update({ driving_auth_expiry: value }).eq('id', driverId);
+    if (res.error) return false;
+    const check = await client.from('drivers').select('driving_auth_expiry').eq('id', driverId).maybeSingle();
+    if (check.error) return false;
+    const saved = check.data?.driving_auth_expiry ? String(check.data.driving_auth_expiry).slice(0, 10) : null;
+    return saved === value;
+}
 
 /** حفظ السعة عبر دالة مخصصة (لأن fleetop_save_truck لا تعرف هذا العمود) مع بديل بالتحديث المباشر */
 async function saveTruckTankCapacity(truckId, plate, capacity) {
@@ -15576,7 +15723,7 @@ async function loadMaintenanceReport() {
     fillMaintenanceTypeSelect(document.getElementById('maintRepTypeFilter'), true);
     try {
         await ensureMaintenanceVehicles();
-        fillMaintenanceVehicleFilterSelect('maintRepVehicleFilter');
+        applyMaintReportScope();
         const start = document.getElementById('maintRepStartDate')?.value || '';
         const end = document.getElementById('maintRepEndDate')?.value || '';
         const { data, error } = await fetchAllRows(client.from('vehicle_maintenance').select('*').order('service_date', { ascending: false }).order('created_at', { ascending: false }));
@@ -15606,9 +15753,10 @@ async function loadMaintenanceReport() {
 async function resetMaintenanceFilters() {
     setFilterValue('maintRepStartDate', '');
     setFilterValue('maintRepEndDate', '');
-    setFilterValue('maintRepKindFilter', '');
+    setFilterValue('maintRepKindFilter', maintReportScope === 'admin' ? 'أخرى' : '');
     setFilterValue('maintRepVehicleFilter', '');
     setFilterValue('maintRepTypeFilter', '');
+    applyMaintReportScope();
     await loadMaintenanceReport();
 }
 
@@ -15905,7 +16053,8 @@ function collectExpiryAlerts(docs, trucks, drivers) {
         label: item.label,
         date: item.date,
         days: item.days,
-        tab: item.tab
+        tab: item.tab,
+        staffId: item.staffId || null
     }));
 }
 
@@ -15914,7 +16063,7 @@ let expiryProfileCache = { docs: [], trucks: [], drivers: [], subscription: null
 
 function collectExpiryReportItems(docs, trucks, drivers) {
     const items = [];
-    const push = ({ category, name, label, date, tab, ref = '', searchBlob = '' }) => {
+    const push = ({ category, name, label, date, tab, ref = '', searchBlob = '', staffId = null }) => {
         const days = daysUntilDate(date);
         if (days === null || days > EXPIRY_SOON_DAYS) return;
         const cleanName = String(name || '').trim() || '—';
@@ -15927,11 +16076,13 @@ function collectExpiryReportItems(docs, trucks, drivers) {
             date: String(date).slice(0, 10),
             days,
             tab,
+            staffId: staffId || null,
             ref: cleanRef,
             searchBlob: `${cleanName} ${cleanRef} ${cleanLabel} ${category} ${searchBlob}`.toLowerCase()
         });
     };
     (docs || []).forEach(doc => {
+        if (facilityDocMatchesResigned(doc, drivers)) return;
         const title = doc.title || '—';
         const number = doc.doc_number || '';
         push({
@@ -15958,19 +16109,22 @@ function collectExpiryReportItems(docs, trucks, drivers) {
         if (cargo) push({ category, name: plate || category, label: 'بطاقة التشغيل', date: truck.operation_card_expiry, tab, ref: plate, searchBlob: blob });
     });
     (drivers || []).forEach(person => {
+        if (isResignedStaff(person)) return;
         const tripDriver = isTripDriver(person);
         const tab = tripDriver ? 'drivers' : 'employees';
         const category = tripDriver ? 'سائق' : 'موظف';
         const name = person.name || category;
         const iqama = String(person.iqama_no || '').trim();
         const blob = `${name} ${iqama} ${person.phone || ''} ${person.passport_no || ''} ${person.license_no || ''} ${person.driver_card_no || ''}`;
-        push({ category, name, label: 'الإقامة', date: person.iqama_expiry, tab, ref: iqama, searchBlob: blob });
-        push({ category, name, label: 'الجواز', date: person.passport_expiry, tab, ref: String(person.passport_no || '').trim() || iqama, searchBlob: blob });
+        const staffId = person.id;
+        push({ category, name, label: 'الإقامة', date: person.iqama_expiry, tab, ref: iqama, searchBlob: blob, staffId });
+        push({ category, name, label: 'الجواز', date: person.passport_expiry, tab, ref: String(person.passport_no || '').trim() || iqama, searchBlob: blob, staffId });
         if (tripDriver) {
-            push({ category, name, label: 'رخصة القيادة', date: person.license_expiry, tab, ref: String(person.license_no || '').trim() || iqama, searchBlob: blob });
-            push({ category, name, label: 'بطاقة السائق', date: person.driver_card_expiry, tab, ref: String(person.driver_card_no || '').trim() || iqama, searchBlob: blob });
+            push({ category, name, label: 'رخصة القيادة', date: person.license_expiry, tab, ref: String(person.license_no || '').trim() || iqama, searchBlob: blob, staffId });
+            push({ category, name, label: 'بطاقة السائق', date: person.driver_card_expiry, tab, ref: String(person.driver_card_no || '').trim() || iqama, searchBlob: blob, staffId });
         }
-        push({ category, name, label: 'التأمين الصحي', date: person.health_insurance_expiry, tab, ref: String(person.health_insurance_no || '').trim() || iqama, searchBlob: blob });
+        push({ category, name, label: 'التأمين الصحي', date: person.health_insurance_expiry, tab, ref: String(person.health_insurance_no || '').trim() || iqama, searchBlob: blob, staffId });
+        push({ category, name, label: 'تفويض القيادة', date: person.driving_auth_expiry, tab, ref: iqama, searchBlob: blob, staffId });
     });
     items.sort((a, b) => a.days - b.days || String(a.name).localeCompare(String(b.name), 'ar'));
     return items;
@@ -16014,6 +16168,7 @@ function buildExpiryProfiles() {
         });
     }
     (expiryProfileCache.docs || []).forEach(doc => {
+        if (facilityDocMatchesResigned(doc)) return;
         const docs = expiryDocRowsFromFields([{
             label: doc.doc_type || 'ترخيص',
             number: doc.doc_number || '',
@@ -16052,13 +16207,15 @@ function buildExpiryProfiles() {
         });
     });
     (expiryProfileCache.drivers || []).forEach(person => {
+        if (isResignedStaff(person)) return;
         const tripDriver = isTripDriver(person);
         const name = String(person.name || '').trim() || '—';
         const iqama = String(person.iqama_no || '').trim();
         const fields = [
             { label: 'الإقامة', number: iqama, date: person.iqama_expiry },
             { label: 'الجواز', number: person.passport_no || '', date: person.passport_expiry },
-            { label: 'التأمين الصحي', number: person.health_insurance_no || '', date: person.health_insurance_expiry }
+            { label: 'التأمين الصحي', number: person.health_insurance_no || '', date: person.health_insurance_expiry },
+            { label: 'تفويض القيادة', number: '', date: person.driving_auth_expiry }
         ];
         if (tripDriver) {
             fields.splice(2, 0,
@@ -16265,7 +16422,11 @@ function renderExpiryAlerts(targetId, items, emptyText) {
     }
     box.innerHTML = items.map(item => {
         const style = expiryAlertStyle(item.days);
-        return `<button type="button" onclick="switchTab('${item.tab}')" class="w-full text-right border ${style.tone} rounded-xl px-3 py-2 flex items-center gap-2">
+        const staffId = Number(item.staffId);
+        const open = Number.isFinite(staffId) && staffId > 0
+            ? `openStaffExpiryAlert(${staffId})`
+            : `switchTab('${String(item.tab || '').replace(/'/g, '')}')`;
+        return `<button type="button" onclick="${open}" class="w-full text-right border ${style.tone} rounded-xl px-3 py-2 flex items-center gap-2">
             <span class="flex-1 min-w-0">
                 <span class="font-bold">${escapeHtml(tv(item.category))} — ${escapeHtml(expiryNameLabel(item.category, item.name))}</span>
                 <span class="block text-[11px] mt-0.5">${escapeHtml(tv(item.label))} (${escapeHtml(item.date)}) — ${style.when}</span>
@@ -16274,6 +16435,30 @@ function renderExpiryAlerts(targetId, items, emptyText) {
             <i class="fa-solid fa-chevron-left text-[10px] opacity-60 shrink-0"></i>
         </button>`;
     }).join('');
+}
+
+function findStaffById(id) {
+    const key = String(id ?? '');
+    if (!key) return null;
+    if (allDriversById[id]) return allDriversById[id];
+    if (allDriversById[key]) return allDriversById[key];
+    const lists = [
+        (typeof dashboardExpiryCache !== 'undefined' ? dashboardExpiryCache?.drivers : null),
+        expiryProfileCache?.drivers
+    ];
+    for (const list of lists) {
+        const hit = (list || []).find(person => String(person?.id) === key);
+        if (hit) return hit;
+    }
+    return null;
+}
+
+function openStaffExpiryAlert(staffId) {
+    switchTab('employees');
+    const person = findStaffById(staffId);
+    if (!person) return;
+    allDriversById[person.id] = { ...(allDriversById[person.id] || {}), ...person };
+    if (typeof editDriver === 'function' && hasPerm('staff', 'edit')) editDriver(person.id);
 }
 
 function warnIfColumnsDropped(payload, written, columns) {
@@ -16407,6 +16592,7 @@ async function loadFacilityDocuments() {
             const db = String(b?.expiry_date || '');
             return da.localeCompare(db);
         });
+        await ensureStaffForAlerts();
         if (!allFacilityDocs.length) {
             table.innerHTML = `<tr><td colspan="5" class="text-center p-8 text-slate-400">${escapeHtml(currentLang === 'en' ? 'No licenses or subscriptions yet' : 'لا توجد سجلات أو تراخيص بعد')}</td></tr>`;
         } else {
@@ -16415,7 +16601,7 @@ async function loadFacilityDocuments() {
                     <td class="p-3.5 font-bold text-slate-900">${escapeHtml(doc.title)}</td>
                     <td class="p-3.5">${escapeHtml(tv(doc.doc_type || '—'))}</td>
                     <td class="p-3.5 font-mono">${escapeHtml(doc.doc_number || '—')}</td>
-                    <td class="p-3.5">${expiryBadgeHtml(doc.expiry_date)}</td>
+                    <td class="p-3.5">${facilityDocMatchesResigned(doc) ? `<span class="text-slate-500 font-mono">${escapeHtml(String(doc.expiry_date || '').slice(0, 10) || '—')}</span>` : expiryBadgeHtml(doc.expiry_date)}</td>
                     <td class="p-3.5 text-center space-x-1 space-x-reverse">
                         ${canEditFacilityDocs() ? `<button type="button" onclick="editFacilityDocument(${doc.id})" class="text-amber-600 font-bold p-1" title="${t('ui.edit')}"><i class="fa-solid fa-pen-to-square"></i></button>` : ''}
                         ${canDeleteFacilityDocs() ? `<button type="button" onclick="deleteFacilityDocument(${doc.id})" class="text-rose-500 font-bold p-1" title="${t('ui.delete')}"><i class="fa-solid fa-trash-can"></i></button>` : ''}
@@ -17065,7 +17251,15 @@ const I18N = {
         'hub.empty': 'لا توجد تقارير متاحة لصلاحيتك',
         'hub.d.analytics': 'وثائق وتراخيص المنشأة والمركبات والموظفين وتواريخ انتهائها',
         'hub.d.ops': 'حركة الرحلات حسب العميل والشاحنة والسائق في فترة',
-        'hub.d.maint': 'تفاصيل الصيانات، تكلفة الكيلومتر، والصيانة الوقائية حسب العداد',
+        'hub.d.maint': 'يفتح بطاقتين: صيانة الشاحنات والمقطورات، وصيانة المركبات الأخرى',
+        'hub.maintTrucks': 'صيانة الشاحنات',
+        'hub.maintTrucksDesc': 'الشاحنات والمقطورات فقط، مع فواصل الزيت والفرامل والكفرات الخاصة بالشاحنات.',
+        'hub.maintAdmin': 'صيانة المركبات الأخرى',
+        'hub.maintAdminDesc': 'اختيار المركبة فقط، مع فواصل زيت وفرامل وكفرات خاصة بالمركبات الأخرى.',
+        'maint.reportTrucks': 'تقرير صيانة الشاحنات والمقطورات',
+        'maint.reportAdmin': 'تقرير صيانة المركبات الأخرى',
+        'maint.allOtherVehicles': 'جميع المركبات الأخرى',
+        'maint.pmNoteAdmin': 'هذه الفواصل للمركبات الأخرى فقط، ولا تغيّر فواصل الشاحنات. العداد الحالي من آخر تعبئة أو آخر صيانة.',
         'hub.d.fuel': 'الاستهلاك ولتر/100كم وترتيب كفاءة الشاحنات والسائقين',
         'hub.d.revenue': 'الإيرادات والمحصّل والمتبقي حسب الفترة',
         'hub.d.receivables': 'متابعة المبالغ المستحقة لدى العملاء',
@@ -17090,12 +17284,12 @@ const I18N = {
         'th.total': 'الإجمالي',
         'profit.monthlyTitle': 'ربحية الشاحنات شهرياً',
         'profit.yearlyTitle': 'ربحية الشاحنات سنوياً',
+        'profit.yearlyFleetTitle': 'مقارنة نمو أرباح الأسطول السنوية',
         'profit.compare': 'المقارنة',
-        'profit.compareMonth': 'شهري ضمن الفترة',
-        'profit.compareYear': 'سنوي — كل الأعوام',
+        'profit.compareMonth': 'شهري',
+        'profit.compareYear': 'سنوي',
         'profit.yearHint': 'المقارنة السنوية تشمل كل الأعوام المسجلة. بطاقات الإجمالي وجدول الشاحنات يبقيان على الفترة المحددة أعلاه.',
         'profit.fleetTotal': 'إجمالي الأسطول',
-        'profit.matrixTitle': 'صافي الربح: شاحنة × شهر (آخر 12 شهراً)',
         'profit.noData': 'لا توجد بيانات في هذه الفترة',
         'profit.routesTitle': 'ربحية المسارات (من مدينة إلى مدينة)',
         'profit.routesNote': 'العمولة مباشرة على الرحلة، أما الوقود والصيانة فتُوزَّع على رحلات كل شاحنة بحسب أيام الرحلة (تقديري).',
@@ -17624,6 +17818,7 @@ const I18N = {
         'profit.maintCost': 'الصيانة',
         'profit.loading': 'جاري حساب ربحية الشاحنات...',
         'profit.empty': 'لا توجد بيانات ربحية في هذه الفترة',
+        'profit.adminMaint': 'تكاليف صيانة المركبات الإدارية',
         'profit.loadFailed': 'تعذر حساب ربحية الشاحنات',
         'th.destination': 'الوجهة',
         'ui.completedTrips': 'عدد الرحلات المنجزة',
@@ -17807,6 +18002,8 @@ const I18N = {
         'ui.driverCardExp': 'انتهاء بطاقة السائق',
         'ui.health': 'التأمين الصحي',
         'ui.healthExp': 'انتهاء التأمين الصحي',
+        'ui.drivingAuth': 'تفويض القيادة',
+        'ui.drivingAuthHint': 'تاريخ النهاية',
         'ui.driversList': 'السائقين المسجلين في الأسطول',
         'ui.allJobs': 'كل الوظائف',
         'th.job': 'الوظيفة',
@@ -17923,6 +18120,7 @@ const I18N = {
         'v.رخصة القيادة': 'رخصة القيادة',
         'v.بطاقة السائق': 'بطاقة السائق',
         'v.التأمين الصحي': 'التأمين الصحي',
+        'v.تفويض القيادة': 'تفويض القيادة',
         'v.الفحص': 'الفحص',
         'v.الرخصة': 'الرخصة',
         'ui.otherVehiclesList': 'المركبات الأخرى المسجلة',
@@ -18050,7 +18248,8 @@ const I18N = {
         'v.الجواز': 'الجواز',
         'v.رخصة القيادة': 'رخصة القيادة',
         'v.بطاقة السائق': 'بطاقة السائق',
-        'v.التأمين الصحي': 'التأمين الصحي'
+        'v.التأمين الصحي': 'التأمين الصحي',
+        'v.تفويض القيادة': 'تفويض القيادة'
     },
     en: {
         'login.tagline': 'Fleet and trip management platform',
@@ -18412,7 +18611,15 @@ const I18N = {
         'hub.empty': 'No reports are available for your role',
         'hub.d.analytics': 'Documents and licences of the facility, vehicles and staff, with expiry dates',
         'hub.d.ops': 'Trip movement by client, truck and driver over a period',
-        'hub.d.maint': 'Service details, cost per km and preventive maintenance by odometer',
+        'hub.d.maint': 'Opens two cards: truck and trailer maintenance, and other-vehicle maintenance',
+        'hub.maintTrucks': 'Truck maintenance',
+        'hub.maintTrucksDesc': 'Trucks and trailers only, with oil, brake and tire intervals for trucks.',
+        'hub.maintAdmin': 'Other vehicle maintenance',
+        'hub.maintAdminDesc': 'Choose the vehicle only, with oil, brake and tire intervals for other vehicles.',
+        'maint.reportTrucks': 'Truck and trailer maintenance',
+        'maint.reportAdmin': 'Other vehicle maintenance',
+        'maint.allOtherVehicles': 'All other vehicles',
+        'maint.pmNoteAdmin': 'These intervals are for other vehicles only and do not change the truck intervals. Current odometer comes from the latest fill or service.',
         'hub.d.fuel': 'Consumption, L/100km and truck / driver efficiency ranking',
         'hub.d.revenue': 'Revenue, collected and remaining by period',
         'hub.d.receivables': 'Follow up amounts owed by clients',
@@ -18437,12 +18644,12 @@ const I18N = {
         'th.total': 'Total',
         'profit.monthlyTitle': 'Monthly truck profitability',
         'profit.yearlyTitle': 'Yearly truck profitability',
+        'profit.yearlyFleetTitle': 'Yearly fleet profit growth comparison',
         'profit.compare': 'Comparison',
-        'profit.compareMonth': 'Monthly within the period',
-        'profit.compareYear': 'Yearly — all years',
+        'profit.compareMonth': 'Monthly',
+        'profit.compareYear': 'Yearly',
         'profit.yearHint': 'The yearly comparison includes every recorded year. The totals and the truck table stay on the dates selected above.',
         'profit.fleetTotal': 'Fleet total',
-        'profit.matrixTitle': 'Net profit: truck × month (last 12 months)',
         'profit.noData': 'No data for this period',
         'profit.routesTitle': 'Route profitability (city to city)',
         'profit.routesNote': 'Commission is charged directly to each trip; fuel and maintenance are allocated to the trips of each truck by trip days (estimate).',
@@ -18971,6 +19178,7 @@ const I18N = {
         'profit.maintCost': 'Maintenance',
         'profit.loading': 'Calculating truck profitability...',
         'profit.empty': 'No profitability data in this period',
+        'profit.adminMaint': 'Administrative vehicle maintenance',
         'profit.loadFailed': 'Could not calculate truck profitability',
         'th.destination': 'Destination',
         'ui.completedTrips': 'Completed trips',
@@ -19154,6 +19362,8 @@ const I18N = {
         'ui.driverCardExp': 'Driver card expiry',
         'ui.health': 'Health insurance',
         'ui.healthExp': 'Health insurance expiry',
+        'ui.drivingAuth': 'Driving authorization',
+        'ui.drivingAuthHint': 'End date',
         'ui.driversList': 'Registered drivers',
         'ui.allJobs': 'All jobs',
         'th.job': 'Job title',
@@ -19274,6 +19484,7 @@ const I18N = {
         'v.رخصة القيادة': 'Driving license',
         'v.بطاقة السائق': 'Driver card',
         'v.التأمين الصحي': 'Health insurance',
+        'v.تفويض القيادة': 'Driving authorization',
         'v.الفحص': 'Inspection',
         'v.الرخصة': 'License',
         'ui.otherVehiclesList': 'Registered other vehicles',
@@ -19395,7 +19606,8 @@ const I18N = {
         'v.الجواز': 'Passport',
         'v.رخصة القيادة': 'Driving license',
         'v.بطاقة السائق': 'Driver card',
-        'v.التأمين الصحي': 'Health insurance'
+        'v.التأمين الصحي': 'Health insurance',
+        'v.تفويض القيادة': 'Driving authorization'
     }
 };
 
@@ -19581,6 +19793,9 @@ function setAppLang(lang) {
         syncReportBackButton(currentNavTab);
         if (typeof renderFuelReportView === 'function' && !document.getElementById('fuelReportSection')?.classList.contains('hidden')) {
             renderFuelReportView();
+        }
+        if (typeof applyMaintReportScope === 'function' && !document.getElementById('maintenanceReportSection')?.classList.contains('hidden')) {
+            applyMaintReportScope();
         }
         if (typeof fillMaintenanceTypeSelect === 'function') {
             fillMaintenanceTypeSelect(document.getElementById('maintRepTypeFilter'), true);
@@ -19784,7 +19999,13 @@ const REPORT_HUB = [
         id: 'ops', icon: 'fa-clipboard-check', titleKey: 'nav.opsReports', subKey: 'hub.sub.ops',
         items: [
             { tab: 'reports', icon: 'fa-route', tone: 'sky', titleKey: 'nav.opsMovement', descKey: 'hub.d.ops', perm: 'reports_ops' },
-            { tab: 'maintenanceReport', icon: 'fa-screwdriver-wrench', tone: 'amber', titleKey: 'nav.maintReports', descKey: 'hub.d.maint', perm: 'reports_maint' },
+            {
+                icon: 'fa-screwdriver-wrench', tone: 'amber', titleKey: 'nav.maintReports', descKey: 'hub.d.maint', perm: 'reports_maint',
+                children: [
+                    { kind: 'شاحنة', icon: 'fa-truck', tone: 'amber', titleKey: 'hub.maintTrucks', descKey: 'hub.maintTrucksDesc' },
+                    { kind: 'أخرى', icon: 'fa-building', tone: 'slate', titleKey: 'hub.maintAdmin', descKey: 'hub.maintAdminDesc' }
+                ]
+            },
             { tab: 'fuelReport', icon: 'fa-gas-pump', tone: 'teal', titleKey: 'nav.fuelReports', descKey: 'hub.d.fuel', perm: 'reports_fuel' }
         ]
     },
@@ -19884,6 +20105,48 @@ function renderSystemHub() {
         </section>`;
 }
 
+function hubReportTile(item, arrow) {
+    const opensChildren = Array.isArray(item.children) && item.children.length;
+    const onclick = opensChildren
+        ? 'toggleHubChildren(this)'
+        : (item.kind ? 'openMaintenanceReport(this.dataset.kind)' : (item.action || `switchTab('${item.tab}')`));
+    const kindAttr = item.kind ? ` data-kind="${escapeHtml(item.kind)}"` : '';
+    const chevron = opensChildren ? 'fa-chevron-down' : arrow;
+    const button = `
+        <button type="button" class="hub-tile hub-tone-${item.tone}" onclick="${escapeHtml(onclick)}"${kindAttr}>
+            <span class="hub-tile-icon"><i class="fa-solid ${item.icon}"></i></span>
+            <span class="min-w-0">
+                <span class="hub-tile-title block">${escapeHtml(t(item.titleKey))}</span>
+                <span class="hub-tile-desc block">${escapeHtml(t(item.descKey))}</span>
+            </span>
+            <i class="fa-solid ${chevron} hub-tile-arrow"></i>
+        </button>`;
+    if (!opensChildren) return button;
+    return `<div class="hub-group">${button}<div class="hub-children hidden">${item.children.map(child => hubReportTile(child, arrow)).join('')}</div></div>`;
+}
+
+function toggleHubChildren(btn) {
+    const panel = btn?.parentElement?.querySelector('.hub-children');
+    if (!panel) return;
+    panel.classList.toggle('hidden');
+    const open = !panel.classList.contains('hidden');
+    btn.classList.toggle('is-open', open);
+    const icon = btn.querySelector('.hub-tile-arrow');
+    if (icon) {
+        icon.classList.toggle('fa-chevron-down', !open);
+        icon.classList.toggle('fa-chevron-up', open);
+    }
+}
+
+function openMaintenanceReport(kind) {
+    if (!hasPerm('reports_maint', 'view')) {
+        alert(currentLang === 'en' ? 'You do not have access to the maintenance report.' : 'ليست لديك صلاحية تقرير الصيانة.');
+        return;
+    }
+    maintReportScope = kind === 'أخرى' ? 'admin' : 'fleet';
+    switchTab('maintenanceReport');
+}
+
 function renderReportsHub() {
     const host = document.getElementById('reportsHubGrid');
     if (!host) return;
@@ -19906,15 +20169,7 @@ function renderReportsHub() {
                 <span class="hub-cat-count">${escapeHtml(tf('hub.count', cat.items.length))}</span>
             </div>
             <div class="hub-cat-body">
-                ${cat.items.map(item => `
-                <button type="button" class="hub-tile hub-tone-${item.tone}" onclick="${escapeHtml(item.action || `switchTab('${item.tab}')`)}">
-                    <span class="hub-tile-icon"><i class="fa-solid ${item.icon}"></i></span>
-                    <span class="min-w-0">
-                        <span class="hub-tile-title block">${escapeHtml(t(item.titleKey))}</span>
-                        <span class="hub-tile-desc block">${escapeHtml(t(item.descKey))}</span>
-                    </span>
-                    <i class="fa-solid ${arrow} hub-tile-arrow"></i>
-                </button>`).join('')}
+                ${cat.items.map(item => hubReportTile(item, arrow)).join('')}
             </div>
         </section>`).join('');
 }
@@ -20118,6 +20373,9 @@ function switchTab(tabId) {
             section.classList.remove('hidden');
             section.scrollTop = 0;
         }
+        if (typeof applyMaintReportScope === 'function') applyMaintReportScope();
+        const scopeTitle = maintReportScope === 'admin' ? 'maint.reportAdmin' : 'maint.reportTrucks';
+        setPageHeader(t(scopeTitle), t('page.maintenanceReportSub'));
         if (typeof loadMaintenanceReport === 'function') loadMaintenanceReport();
         return;
     }
@@ -20745,6 +21003,11 @@ async function renderAnalyticsDashboard() {
         profitRows = [];
     }
     const profitSummary = summarizeTruckProfitRows(profitRows);
+    const adminOverhead = roundMoney(profitRows.adminMaint || 0);
+    if (adminOverhead) {
+        profitSummary.profit = roundMoney(profitSummary.profit - adminOverhead);
+        profitSummary.margin = profitSummary.revenue > 0.009 ? roundMoney((profitSummary.profit / profitSummary.revenue) * 100) : null;
+    }
     const fleetProfitEl = document.getElementById('analyticsFleetProfit');
     const fleetMarginEl = document.getElementById('analyticsFleetMargin');
     if (fleetProfitEl) fleetProfitEl.innerHTML = formatSAR(profitSummary.profit);
@@ -22004,12 +22267,6 @@ function closeAddTripModal() {
         }
     }
     const trip_no = await generateTripNo(departure_date);
-    const expected_arrival_date = document.getElementById('expectedArrivalDate')?.value || null;
-    if (expected_arrival_date && expected_arrival_date < departure_date) {
-        alert(t('msg.expectedBeforeDeparture'));
-        document.getElementById('expectedArrivalDate')?.focus();
-        return;
-    }
     const truck_plate = document.getElementById('tripTruck').value;
     const driver_name = document.getElementById('tripDriver').value;
     const commissionEntry = readCommissionAmount(document.getElementById('driverCommissionInput'), true);
@@ -22059,7 +22316,7 @@ function closeAddTripModal() {
 
     const trip_notes = String(document.getElementById('tripNotes')?.value || '').trim().slice(0, 300);
     const tripPayload = withCompany({
-        trip_no, client_name, from_city, to_city, trip_type, departure_date, expected_arrival_date, truck_plate, driver_name, driver_commission,
+        trip_no, client_name, from_city, to_city, trip_type, departure_date, truck_plate, driver_name, driver_commission,
         notes: trip_notes || null,
         paid_amount, remaining_amount, status, payment_status,
         payment_method: paid_amount > 0 ? payment_method : null,
@@ -22073,7 +22330,7 @@ function closeAddTripModal() {
     const error = tripWrite.error;
 
     if (!error) {
-        warnIfColumnsDropped(tripPayload, tripWrite.written, ['expected_arrival_date', 'notes']);
+        warnIfColumnsDropped(tripPayload, tripWrite.written, ['notes']);
         revealSuggestion('client', client_name);
         revealSuggestion('city', from_city);
         revealSuggestion('city', to_city);
@@ -22886,19 +23143,21 @@ async function cancelTrip(tripNo) {
                         const jobLabel = String(dr.job_title || '').trim() === 'سائق' || (!String(dr.job_title || '').trim() && tripDriver)
                             ? 'سائق شاحنة'
                             : (dr.job_title || '—');
-                        const docs = tripDriver
+                        const docs = isResignedStaff(dr) ? [] : (tripDriver
                             ? [
                                 { label: 'الإقامة', date: dr.iqama_expiry },
                                 { label: 'الجواز', date: dr.passport_expiry },
                                 { label: 'الرخصة', date: dr.license_expiry },
                                 { label: 'بطاقة السائق', date: dr.driver_card_expiry },
-                                { label: 'التأمين الصحي', date: dr.health_insurance_expiry }
+                                { label: 'التأمين الصحي', date: dr.health_insurance_expiry },
+                                { label: 'تفويض القيادة', date: dr.driving_auth_expiry }
                             ]
                             : [
                                 { label: 'الإقامة', date: dr.iqama_expiry },
                                 { label: 'الجواز', date: dr.passport_expiry },
-                                { label: 'التأمين الصحي', date: dr.health_insurance_expiry }
-                            ];
+                                { label: 'التأمين الصحي', date: dr.health_insurance_expiry },
+                                { label: 'تفويض القيادة', date: dr.driving_auth_expiry }
+                            ]);
 
                         return `
                             <tr class="hover:bg-slate-50 transition">
@@ -22976,7 +23235,8 @@ async function cancelTrip(tripNo) {
                 driver_card_no: emptyToNull(document.getElementById('staffDriverCardNo')?.value),
                 driver_card_expiry: dateField('staffDriverCardExpiry'),
                 health_insurance_no: emptyToNull(document.getElementById('staffHealthNo')?.value),
-                health_insurance_expiry: dateField('staffHealthExpiry')
+                health_insurance_expiry: dateField('staffHealthExpiry'),
+                driving_auth_expiry: dateField('staffDrivingAuthExpiry')
             }), !!id);
             const writeId = id ? entityWriteId(id) : null;
             let savedOk = false;
@@ -23006,7 +23266,7 @@ async function cancelTrip(tripNo) {
                 if (writeId) {
                     const written = result.written || payload;
                     const checks = {};
-                    ['name', 'phone', 'status', 'iqama_expiry', 'passport_expiry', 'license_expiry', 'driver_card_expiry', 'health_insurance_expiry']
+                    ['name', 'phone', 'status', 'iqama_expiry', 'passport_expiry', 'license_expiry', 'driver_card_expiry', 'health_insurance_expiry', 'driving_auth_expiry']
                         .forEach((key) => {
                             if (Object.prototype.hasOwnProperty.call(written, key)) checks[key] = written[key];
                         });
@@ -23023,6 +23283,21 @@ async function cancelTrip(tripNo) {
                 savedOk = true;
             }
             if (!savedOk) return;
+            const savedStaffId = writeId || (rpc && rpc.data && (rpc.data.id || (Array.isArray(rpc.data) ? rpc.data[0]?.id : null))) || null;
+            let authId = savedStaffId;
+            if (!authId && name) {
+                const { data: found } = await client.from('drivers').select('id').eq('name', name).order('id', { ascending: false }).limit(1);
+                authId = found && found[0] ? found[0].id : null;
+            }
+            const hadAuth = !!(staffBefore && staffBefore.driving_auth_expiry);
+            if (authId && (payload.driving_auth_expiry || hadAuth)) {
+                const authOk = await saveDriverDrivingAuth(authId, payload.driving_auth_expiry);
+                if (payload.driving_auth_expiry && !authOk) {
+                    alert(currentLang === 'en'
+                        ? 'Driving authorization was not saved. Run fleetop-driving-auth.sql in Supabase.'
+                        : 'لم يُحفظ تاريخ تفويض القيادة. نفّذ ملف fleetop-driving-auth.sql في Supabase ثم أعد الحفظ.');
+                }
+            }
             await syncEntityTranslation('person', name, document.getElementById('driverNameEn')?.value);
             logActivity(
                 'staff.save',
@@ -23061,6 +23336,7 @@ async function cancelTrip(tripNo) {
             setField('staffDriverCardExpiry', dr.driver_card_expiry);
             setField('staffHealthNo', dr.health_insurance_no);
             setField('staffHealthExpiry', dr.health_insurance_expiry);
+            setField('staffDrivingAuthExpiry', dr.driving_auth_expiry);
             document.getElementById('driverFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 ml-2"></i> ${t('ui.editEmployee')}`;
             document.getElementById('driverSaveBtn').innerText = t('msg.update');
             showScreenModal('driverModal');
