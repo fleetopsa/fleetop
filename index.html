@@ -56,6 +56,14 @@
             -webkit-appearance: none;
             margin: 0;
         }
+        button[data-saving="1"] {
+            opacity: 0.72;
+            cursor: wait;
+        }
+        form[data-saving="1"] button,
+        button[data-saving="1"] {
+            pointer-events: none;
+        }
         html[lang="en"] body { font-family: 'Inter', 'Cairo', sans-serif; }
         .truck-cards-few { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
         .truck-cards-many {
@@ -17664,6 +17672,7 @@ const I18N = {
         'ui.dueAmount': 'المبلغ المستحق',
         'ui.paidAmount': 'المدفوع',
         'ui.save': 'حفظ',
+        'ui.saving': 'جاري الحفظ…',
         'ui.cancel': 'إلغاء',
         'ui.delete': 'حذف',
         'maint.add': 'إضافة صيانة',
@@ -19010,6 +19019,7 @@ const I18N = {
         'ui.dueAmount': 'Amount due',
         'ui.paidAmount': 'Paid',
         'ui.save': 'Save',
+        'ui.saving': 'Saving…',
         'ui.cancel': 'Cancel',
         'ui.delete': 'Delete',
         'maint.add': 'Add maintenance',
@@ -23571,6 +23581,110 @@ async function loadUsers(options = {}) {
             const focusEl = codeInput && !codeInput.value ? codeInput : document.getElementById('usernameInput');
             if (focusEl) focusEl.focus();
         }
+        function saveActionButton(event) {
+            const submitter = event && event.submitter;
+            if (submitter && submitter.tagName === 'BUTTON') return submitter;
+            const active = document.activeElement;
+            if (active && active.tagName === 'BUTTON') return active;
+            const target = event && event.target;
+            if (target && target.closest) {
+                const fromTarget = target.closest('button');
+                if (fromTarget) return fromTarget;
+            }
+            const form = event && event.currentTarget && event.currentTarget.tagName === 'FORM'
+                ? event.currentTarget
+                : (target && target.tagName === 'FORM' ? target : null);
+            return form ? form.querySelector('button[type="submit"]') : null;
+        }
+
+        function showSaveBusy(button) {
+            if (!button || button.dataset.saving === '1') return false;
+            const form = button.form || button.closest('form');
+            if (form && form.dataset.saving === '1') return false;
+            button.dataset.saving = '1';
+            button.dataset.saveHtml = button.innerHTML;
+            button.setAttribute('aria-busy', 'true');
+            if (form) form.dataset.saving = '1';
+            const label = typeof t === 'function' ? t('ui.saving') : 'جاري الحفظ…';
+            button.replaceChildren();
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-spinner fa-spin';
+            icon.style.marginInlineEnd = '0.4rem';
+            button.append(icon, document.createTextNode(label));
+            return true;
+        }
+
+        function hideSaveBusy(button) {
+            if (!button || button.dataset.saving !== '1') return;
+            const form = button.form || button.closest('form');
+            button.innerHTML = button.dataset.saveHtml || button.innerHTML;
+            button.removeAttribute('aria-busy');
+            delete button.dataset.saving;
+            delete button.dataset.saveHtml;
+            if (form) delete form.dataset.saving;
+        }
+
+        function guardSaveAction(name) {
+            const original = window[name];
+            if (typeof original !== 'function' || original._saveGuarded) return;
+            const wrapped = async function (event) {
+                const button = saveActionButton(event);
+                if (button && !showSaveBusy(button)) {
+                    if (event && event.preventDefault) event.preventDefault();
+                    return;
+                }
+                try {
+                    return await original.apply(this, arguments);
+                } finally {
+                    if (button) hideSaveBusy(button);
+                }
+            };
+            wrapped._saveGuarded = true;
+            window[name] = wrapped;
+        }
+
+        function installSaveButtonGuards() {
+            [
+                'saveSubscriptionEdit',
+                'saveSubscriptionPayment',
+                'saveFacilityDocument',
+                'saveTrailer',
+                'saveTruck',
+                'saveDriver',
+                'saveUser',
+                'saveCompanySettings',
+                'submitCompanyPaymentRequest',
+                'saveTrip',
+                'saveEditTrip',
+                'confirmCompleteTrip',
+                'submitOwnPasswordChange',
+                'submitAdminPasswordReset',
+                'saveFuelLog',
+                'saveMaintenance',
+                'saveCommissionPayout',
+                'submitBayanDocument',
+                'savePermissionsDraft',
+                'saveNameTranslationFromForm',
+                'saveMaintenanceAttachments'
+            ].forEach(guardSaveAction);
+            document.addEventListener('submit', (event) => {
+                const form = event.target;
+                if (!form || form.dataset.saving !== '1') return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }, true);
+            document.addEventListener('click', (event) => {
+                const button = event.target && event.target.closest ? event.target.closest('button') : null;
+                if (!button) return;
+                const form = button.form || button.closest('form');
+                if (button.dataset.saving === '1' || (form && form.dataset.saving === '1')) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
+            }, true);
+        }
+        installSaveButtonGuards();
+
         document.addEventListener("DOMContentLoaded", () => {
             if (typeof discardStalePendingRegister === 'function') discardStalePendingRegister();
             if (typeof applyPublicRegisterGate === 'function') applyPublicRegisterGate();
