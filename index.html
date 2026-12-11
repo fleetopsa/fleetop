@@ -2953,11 +2953,40 @@
                     <h3 class="text-xs font-bold text-rose-700 mb-2"><i class="fa-solid fa-bell ml-1"></i> <span data-i18n="ui.docsExpiring">وثائق قاربت على الانتهاء أو انتهت</span></h3>
                     <div id="facilityExpiryList" class="space-y-1 text-xs"></div>
                 </div>
-                <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
-                    <div id="facilityDocFormCard" class="xl:col-span-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
-                        <h3 id="facilityFormTitle" class="font-bold text-slate-900 text-sm mb-4 flex items-center border-b border-slate-100 pb-3">
-                            <i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span data-i18n="ui.addLicense">إضافة سجل أو ترخيص</span>
-                        </h3>
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                            <h3 class="font-bold text-slate-900 text-sm flex items-center">
+                                <i class="fa-solid fa-folder-open text-amber-500 ml-2"></i> <span data-i18n="ui.facilityDocs">التراخيص والاشتراكات</span>
+                            </h3>
+                            <button type="button" id="facilityDocAddBtn" onclick="openFacilityDocModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-plus"></i> <span data-i18n="ui.addLicense">إضافة سجل أو ترخيص</span>
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right text-xs">
+                                <thead class="bg-slate-100 text-slate-700">
+                                    <tr>
+                                        <th class="p-3.5 rounded-r-xl" data-i18n="th.name">الاسم</th>
+                                        <th class="p-3.5" data-i18n="ui.docType">نوع الوثيقة</th>
+                                        <th class="p-3.5" data-i18n="th.number">الرقم</th>
+                                        <th class="p-3.5" data-i18n="th.expiry">الانتهاء</th>
+                                        <th class="p-3.5 rounded-l-xl text-center" data-i18n="th.actions">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="facilityDocsTable" class="divide-y divide-slate-100">
+                                    <tr><td colspan="5" class="text-center p-8 text-slate-400" data-i18n="ui.loading">جاري التحميل...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                </div>
+                <div id="facilityDocModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900 max-h-[92dvh] overflow-y-auto">
+                        <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+                            <h3 id="facilityFormTitle" class="font-bold text-slate-900 text-sm flex items-center">
+                                <i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span data-i18n="ui.addLicense">إضافة سجل أو ترخيص</span>
+                            </h3>
+                            <button type="button" onclick="resetFacilityDocForm()" class="text-slate-400 hover:text-slate-700 text-base font-bold"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
                         <p id="facilityDocEditHint" class="hidden text-[11px] text-slate-500 mb-3" data-i18n="f.docEditHint">اضغط تعديل على أحد السجلات لتحديث بياناته.</p>
                         <form id="facilityDocForm" onsubmit="saveFacilityDocument(event)" class="space-y-3.5">
                             <input type="hidden" id="facilityDocId">
@@ -3000,36 +3029,42 @@
                             </div>
                         </form>
                     </div>
-                    <div class="xl:col-span-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                        <h3 class="font-bold text-slate-900 text-sm mb-4 flex items-center border-b border-slate-100 pb-3">
-                            <i class="fa-solid fa-folder-open text-amber-500 ml-2"></i> <span data-i18n="ui.facilityDocs">التراخيص والاشتراكات</span>
-                        </h3>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-right text-xs">
-                                <thead class="bg-slate-100 text-slate-700">
-                                    <tr>
-                                        <th class="p-3.5 rounded-r-xl" data-i18n="th.name">الاسم</th>
-                                        <th class="p-3.5" data-i18n="ui.docType">نوع الوثيقة</th>
-                                        <th class="p-3.5" data-i18n="th.number">الرقم</th>
-                                        <th class="p-3.5" data-i18n="th.expiry">الانتهاء</th>
-                                        <th class="p-3.5 rounded-l-xl text-center" data-i18n="th.actions">إجراءات</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="facilityDocsTable" class="divide-y divide-slate-100">
-                                    <tr><td colspan="5" class="text-center p-8 text-slate-400" data-i18n="ui.loading">جاري التحميل...</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
                 </div>
             </main>
             <main id="trailersSection" class="hidden p-3 sm:p-6 md:p-8 flex flex-col flex-grow overflow-y-auto min-w-0">
-                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-                    <div class="xl:col-span-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
-                        <h3 id="trailerFormTitle" class="font-bold text-slate-900 text-sm mb-4 flex items-center border-b border-slate-100 pb-3">
-                            <i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span data-i18n="trailer.add">إضافة مقطورة</span>
-                        </h3>
-                        <form onsubmit="saveTrailer(event)" class="space-y-3.5">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col min-w-0">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                            <h3 class="font-bold text-slate-900 text-sm flex items-center">
+                                <i class="fa-solid fa-list text-amber-500 ml-2"></i> <span data-i18n="trailer.list">المقطورات المسجلة</span>
+                            </h3>
+                            <button type="button" id="trailerAddBtn" onclick="openTrailerModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-plus"></i> <span data-i18n="trailer.add">إضافة مقطورة</span>
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right text-xs text-slate-700">
+                                <thead class="bg-slate-800 text-slate-200">
+                                    <tr>
+                                        <th class="p-2.5 rounded-r-xl" data-i18n="trailer.no">رقم المقطورة</th>
+                                        <th class="p-2.5" data-i18n="trailer.type">النوع</th>
+                                        <th class="p-2.5" data-i18n="trailer.currentTruck">الشاحنة الحالية</th>
+                                        <th class="p-2.5" data-i18n="trailer.since">منذ</th>
+                                        <th class="p-2.5 rounded-l-xl" data-i18n="ui.actions">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trailersTable" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                </div>
+                <div id="trailerModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900 max-h-[92dvh] overflow-y-auto">
+                        <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+                            <h3 id="trailerFormTitle" class="font-bold text-slate-900 text-sm flex items-center">
+                                <i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span data-i18n="trailer.add">إضافة مقطورة</span>
+                            </h3>
+                            <button type="button" onclick="resetTrailerForm()" class="text-slate-400 hover:text-slate-700 text-base font-bold"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <form id="trailerForm" onsubmit="saveTrailer(event)" class="space-y-3.5">
                             <input type="hidden" id="trailerId">
                             <input type="hidden" id="trailerOriginalNo">
                             <div>
@@ -3062,35 +3097,19 @@
                             </div>
                         </form>
                     </div>
-                    <div class="xl:col-span-8 bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col min-w-0">
-                        <h3 class="font-bold text-slate-900 text-sm mb-3 flex items-center border-b border-slate-100 pb-3">
-                            <i class="fa-solid fa-list text-amber-500 ml-2"></i> <span data-i18n="trailer.list">المقطورات المسجلة</span>
-                        </h3>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-right text-xs text-slate-700">
-                                <thead class="bg-slate-800 text-slate-200">
-                                    <tr>
-                                        <th class="p-2.5 rounded-r-xl" data-i18n="trailer.no">رقم المقطورة</th>
-                                        <th class="p-2.5" data-i18n="trailer.type">النوع</th>
-                                        <th class="p-2.5" data-i18n="trailer.currentTruck">الشاحنة الحالية</th>
-                                        <th class="p-2.5" data-i18n="trailer.since">منذ</th>
-                                        <th class="p-2.5 rounded-l-xl" data-i18n="ui.actions">إجراءات</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="trailersTable" class="divide-y divide-slate-100"></tbody>
-                            </table>
-                        </div>
-                    </div>
                 </div>
             </main>
             <!-- قسم الشاحنات -->
             <main id="trucksSection" class="hidden p-3 sm:p-6 md:p-8 flex flex-col flex-grow overflow-y-auto min-w-0">
-                <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
-                <div class="xl:col-span-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
-                    <h3 id="truckFormTitle" class="font-bold text-slate-900 text-sm mb-4 flex items-center border-b border-slate-100 pb-3">
+                <div id="truckModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900 max-h-[92dvh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+                    <h3 id="truckFormTitle" class="font-bold text-slate-900 text-sm flex items-center">
                         <i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span data-i18n="ui.addVehicle">إضافة مركبة</span>
                     </h3>
-                    <form onsubmit="saveTruck(event)" class="space-y-3.5">
+                    <button type="button" onclick="resetTruckForm()" class="text-slate-400 hover:text-slate-700 text-base font-bold"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <form id="truckForm" onsubmit="saveTruck(event)" class="space-y-3.5">
                         <input type="hidden" id="truckId">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.vehicleKind">نوع المركبة</label>
@@ -3148,21 +3167,27 @@
                         </div>
                         <div class="flex gap-2 pt-2">
                             <button type="submit" id="saveTruckBtn" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-xl text-xs shadow-sm transition" data-i18n="ui.save">حفظ</button>
-                            <button type="button" id="cancelTruckBtn" onclick="resetTruckForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3 rounded-xl text-xs transition" data-i18n="ui.cancel">إلغاء</button>
+                            <button type="button" id="cancelTruckBtn" onclick="resetTruckForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3 rounded-xl text-xs transition" data-i18n="ui.cancel">إلغاء</button>
                         </div>
                     </form>
                 </div>
-                <div class="xl:col-span-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                </div>
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col min-w-0">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                         <h3 id="trucksListTitle" class="font-bold text-slate-900 text-sm flex items-center">
                             <i class="fa-solid fa-car-side text-amber-500 ml-2"></i> <span data-i18n="ui.vehiclesList">المركبات المسجلة</span>
                         </h3>
+                        <div class="flex flex-wrap items-center gap-2">
                         <div id="vehicleKindFilterWrap">
                             <select id="vehicleKindFilter" onchange="loadTrucks()" class="p-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-bold outline-none focus:border-amber-500">
                                 <option value="" data-i18n="ui.allVehicles">كل المركبات</option>
                                 <option value="شاحنة" data-i18n="ui.cargoTruck">شاحنة</option>
                                 <option value="أخرى" data-i18n="ui.adminVehicle">مركبة إدارية</option>
                             </select>
+                        </div>
+                        <button type="button" id="truckAddBtn" onclick="openTruckModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-plus"></i> <span data-i18n="ui.addVehicle">إضافة مركبة</span>
+                        </button>
                         </div>
                     </div>
                     <div class="overflow-x-auto flex-grow">
@@ -3182,7 +3207,6 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
                 </div>
             </main>
 
@@ -3516,12 +3540,15 @@
 
             <!-- قسم السائقين -->
             <main id="driversSection" class="hidden p-3 sm:p-6 md:p-8 flex flex-col flex-grow overflow-y-auto min-w-0">
-                <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
-                <div class="xl:col-span-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
-                    <h3 id="driverFormTitle" class="font-bold text-slate-900 text-sm mb-4 flex items-center border-b border-slate-100 pb-3">
+                <div id="driverModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900 max-h-[92dvh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
+                    <h3 id="driverFormTitle" class="font-bold text-slate-900 text-sm flex items-center">
                         <i class="fa-solid fa-user-plus text-amber-500 ml-2"></i> <span data-i18n="ui.addEmployee">إضافة موظف</span>
                     </h3>
-                    <form onsubmit="saveDriver(event)" class="space-y-3.5">
+                    <button type="button" onclick="resetDriverForm()" class="text-slate-400 hover:text-slate-700 text-base font-bold"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <form id="driverForm" onsubmit="saveDriver(event)" class="space-y-3.5">
                         <input type="hidden" id="driverId">
                         <div>
                             <label id="driverNameLabel" class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.employeeName">اسم الموظف</label>
@@ -3604,19 +3631,25 @@
                         </div>
                         <div class="flex gap-2 pt-2">
                             <button type="submit" id="driverSaveBtn" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-xl text-xs shadow-sm transition" data-i18n="ui.save">حفظ</button>
-                            <button type="button" id="driverCancelBtn" onclick="resetDriverForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3 rounded-xl text-xs transition" data-i18n="ui.cancel">إلغاء</button>
+                            <button type="button" id="driverCancelBtn" onclick="resetDriverForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3 rounded-xl text-xs transition" data-i18n="ui.cancel">إلغاء</button>
                         </div>
                     </form>
                 </div>
-                <div class="xl:col-span-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                </div>
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col min-w-0">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                         <h3 id="driversListTitle" class="font-bold text-slate-900 text-sm flex items-center">
                             <i class="fa-solid fa-users text-amber-500 ml-2"></i> <span data-i18n="ui.employeesList">الموظفين المسجلين</span>
                         </h3>
+                        <div class="flex flex-wrap items-center gap-2">
                         <div id="staffJobFilterWrap">
                             <select id="staffJobFilter" onchange="loadDrivers()" class="p-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-bold outline-none focus:border-amber-500">
                                 <option value="" data-i18n="ui.allJobs">كل الوظائف</option>
                             </select>
+                        </div>
+                        <button type="button" id="staffAddBtn" onclick="openDriverModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-plus"></i> <span data-i18n="ui.addEmployee">إضافة موظف</span>
+                        </button>
                         </div>
                     </div>
                     <div class="overflow-x-auto flex-grow">
@@ -3636,7 +3669,6 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
                 </div>
             </main>
 <!-- صفحة تقرير العمولات التفصيلي -->
@@ -5979,12 +6011,20 @@ function canViewRestrictedReports(user = currentLoggedInUser) {
     return hasPerm('reports_general', 'view', user) || hasPerm('reports_maint', 'view', user) || hasPerm('reports_fuel', 'view', user);
 }
 
+function showScreenModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.parentElement !== document.body) document.body.appendChild(el);
+    el.classList.remove('hidden');
+}
+
 function syncFleetFormAccess(user = currentLoggedInUser) {
-    const truckForm = document.querySelector('#trucksSection form')?.closest('.xl\\:col-span-4, [class*="col-span-4"]');
-    const truckCard = document.querySelector('#trucksSection .xl\\:col-span-4');
-    if (truckCard) truckCard.classList.toggle('hidden', !hasPerm('vehicles', 'create', user) && !hasPerm('vehicles', 'edit', user));
-    const staffCard = document.querySelector('#driversSection .xl\\:col-span-4');
-    if (staffCard) staffCard.classList.toggle('hidden', !hasPerm('staff', 'create', user) && !hasPerm('staff', 'edit', user));
+    const truckAdd = document.getElementById('truckAddBtn');
+    if (truckAdd) truckAdd.classList.toggle('hidden', !hasPerm('vehicles', 'create', user));
+    const trailerAdd = document.getElementById('trailerAddBtn');
+    if (trailerAdd) trailerAdd.classList.toggle('hidden', !hasPerm('vehicles', 'create', user));
+    const staffAdd = document.getElementById('staffAddBtn');
+    if (staffAdd) staffAdd.classList.toggle('hidden', !hasPerm('staff', 'create', user));
 }
 
 function applyRoleBasedNav(user = currentLoggedInUser) {
@@ -15150,6 +15190,20 @@ async function fillTrailerTruckSelect(selected) {
     if (selected && [...select.options].some(option => option.value === selected)) select.value = selected;
 }
 
+function closeTrailerModal() {
+    document.getElementById('trailerModal')?.classList.add('hidden');
+}
+
+function openTrailerModal() {
+    if (!hasPerm('vehicles', 'create')) {
+        alert(t('trailer.noPerm'));
+        return;
+    }
+    resetTrailerForm();
+    showScreenModal('trailerModal');
+    setTimeout(() => document.getElementById('trailerNo')?.focus(), 0);
+}
+
 function resetTrailerForm() {
     const id = document.getElementById('trailerId');
     const original = document.getElementById('trailerOriginalNo');
@@ -15165,6 +15219,7 @@ function resetTrailerForm() {
     fillTrailerTruckSelect('');
     const title = document.getElementById('trailerFormTitle');
     if (title) title.innerHTML = `<i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> <span>${escapeHtml(t('trailer.add'))}</span>`;
+    closeTrailerModal();
 }
 
 async function renderTrailers() {
@@ -15214,6 +15269,7 @@ function editTrailer(id) {
     if (date) date.value = current ? dateOnly(current.assigned_from) : todayDateInput();
     const title = document.getElementById('trailerFormTitle');
     if (title) title.innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 ml-2"></i> <span>${escapeHtml(t('trailer.edit'))}</span>`;
+    showScreenModal('trailerModal');
 }
 
 async function closeOpenTrailerAssignment(row, nextStart) {
@@ -16390,26 +16446,23 @@ async function loadFacilityDocuments() {
     }
 }
 
-function syncFacilityDocsFormAccess(editing = false) {
-    const formCard = document.getElementById('facilityDocFormCard');
-    const form = document.getElementById('facilityDocForm');
-    const hint = document.getElementById('facilityDocEditHint');
-    const canEdit = canEditFacilityDocs();
-    const canAdd = canAddFacilityDocs();
-    if (!formCard) return;
-    if (!canEdit) {
-        formCard.classList.add('hidden');
+function syncFacilityDocsFormAccess() {
+    const addBtn = document.getElementById('facilityDocAddBtn');
+    if (addBtn) addBtn.classList.toggle('hidden', !canAddFacilityDocs());
+}
+
+function closeFacilityDocModal() {
+    document.getElementById('facilityDocModal')?.classList.add('hidden');
+}
+
+function openFacilityDocModal() {
+    if (!canAddFacilityDocs()) {
+        alert(currentLang === 'en' ? 'You do not have permission to add licenses.' : 'ليست لديك صلاحية إضافة التراخيص.');
         return;
     }
-    formCard.classList.remove('hidden');
-    if (canAdd) {
-        if (form) form.classList.remove('hidden');
-        if (hint) hint.classList.add('hidden');
-        return;
-    }
-    // محاسب: نموذج التعديل يظهر بعد الضغط على تعديل فقط
-    if (hint) hint.classList.toggle('hidden', !!editing);
-    if (form) form.classList.toggle('hidden', !editing);
+    resetFacilityDocForm();
+    showScreenModal('facilityDocModal');
+    setTimeout(() => document.getElementById('facilityDocTitle')?.focus(), 0);
 }
 
 async function saveFacilityDocument(e) {
@@ -16489,17 +16542,19 @@ function editFacilityDocument(id) {
     document.getElementById('facilityDocNotes').value = doc.notes || '';
     document.getElementById('facilityFormTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-500 ml-2"></i> ' + t('msg.editRecordOrLicense');
     document.getElementById('saveFacilityDocBtn').innerText = t('msg.update');
+    showScreenModal('facilityDocModal');
 }
 
 function resetFacilityDocForm() {
     document.getElementById('facilityDocId').value = '';
-    document.querySelector('#facilitySection form')?.reset();
+    document.getElementById('facilityDocForm')?.reset();
     document.getElementById('facilityDocType').value = '';
     document.getElementById('facilityFormTitle').innerHTML = canAddFacilityDocs()
         ? '<i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> ' + t('msg.addRecordOrLicense')
         : '<i class="fa-solid fa-pen-to-square text-amber-500 ml-2"></i> ' + t('msg.editRecordOrLicense');
     document.getElementById('saveFacilityDocBtn').innerText = canAddFacilityDocs() ? t('ui.save') : t('msg.update');
-    syncFacilityDocsFormAccess(false);
+    syncFacilityDocsFormAccess();
+    closeFacilityDocModal();
 }
 
 async function deleteFacilityDocument(id) {
@@ -22713,11 +22768,25 @@ async function cancelTrip(tripNo) {
     setField('truckOperationCardNo', tr.operation_card_no);
     document.getElementById('truckFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 ml-2"></i> ${t('ui.editVehicle')}`;
     document.getElementById('saveTruckBtn').innerText = t('msg.update');
-    document.getElementById('cancelTruckBtn').classList.remove('hidden');
+    showScreenModal('truckModal');
 }
+        function closeTruckModal() {
+            document.getElementById('truckModal')?.classList.add('hidden');
+        }
+
+        function openTruckModal() {
+            if (!hasPerm('vehicles', 'create')) {
+                alert(currentLang === 'en' ? 'You cannot add vehicles.' : 'ليست لديك صلاحية إضافة مركبات.');
+                return;
+            }
+            resetTruckForm();
+            showScreenModal('truckModal');
+            setTimeout(() => document.getElementById('truckKindSelect')?.focus(), 0);
+        }
+
         function resetTruckForm() {
             document.getElementById('truckId').value = '';
-            document.querySelector('#trucksSection form').reset();
+            document.getElementById('truckForm')?.reset();
             const plateInput = document.getElementById('truckPlate');
             if (plateInput) plateInput.readOnly = false;
             const kindSelect = document.getElementById('truckKindSelect');
@@ -22728,7 +22797,7 @@ async function cancelTrip(tripNo) {
             syncTruckKindUi();
             document.getElementById('truckFormTitle').innerHTML = `<i class="fa-solid fa-circle-plus text-amber-500 ml-2"></i> ${t('ui.addVehicle')}`;
             document.getElementById('saveTruckBtn').innerText = t('ui.save');
-            document.getElementById('cancelTruckBtn').classList.add('hidden');
+            closeTruckModal();
         }
 
         async function deleteTruck(id) {
@@ -22994,17 +23063,31 @@ async function cancelTrip(tripNo) {
             setField('staffHealthExpiry', dr.health_insurance_expiry);
             document.getElementById('driverFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-500 ml-2"></i> ${t('ui.editEmployee')}`;
             document.getElementById('driverSaveBtn').innerText = t('msg.update');
-            document.getElementById('driverCancelBtn').classList.remove('hidden');
+            showScreenModal('driverModal');
+        }
+
+        function closeDriverModal() {
+            document.getElementById('driverModal')?.classList.add('hidden');
+        }
+
+        function openDriverModal() {
+            if (!hasPerm('staff', 'create')) {
+                alert(currentLang === 'en' ? 'You cannot add employees.' : 'ليست لديك صلاحية إضافة موظفين.');
+                return;
+            }
+            resetDriverForm();
+            showScreenModal('driverModal');
+            setTimeout(() => document.getElementById('driverName')?.focus(), 0);
         }
 
         function resetDriverForm() {
             document.getElementById('driverId').value = '';
-            document.querySelector('#driversSection form').reset();
+            document.getElementById('driverForm')?.reset();
             setStaffJobTitle('');
             applyStaffScreenLabels();
             document.getElementById('driverFormTitle').innerHTML = `<i class="fa-solid fa-user-plus text-amber-500 ml-2"></i> ${t('ui.addEmployee')}`;
             document.getElementById('driverSaveBtn').innerText = t('ui.save');
-            document.getElementById('driverCancelBtn').classList.add('hidden');
+            closeDriverModal();
         }
 
         async function deleteDriver(id) {
@@ -23686,6 +23769,10 @@ async function loadUsers(options = {}) {
         installSaveButtonGuards();
 
         document.addEventListener("DOMContentLoaded", () => {
+            ['facilityDocModal', 'trailerModal', 'truckModal', 'driverModal'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el && el.parentElement !== document.body) document.body.appendChild(el);
+            });
             if (typeof discardStalePendingRegister === 'function') discardStalePendingRegister();
             if (typeof applyPublicRegisterGate === 'function') applyPublicRegisterGate();
             if (typeof switchAuthTab === 'function') switchAuthTab('login');
