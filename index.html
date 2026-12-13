@@ -13460,16 +13460,13 @@ function maintenanceTypeLabel(type) {
 }
 
 function maintenanceVehicleLabel(kind, plate) {
-    const value = String(kind || '').trim();
-    const kindLabel = value === 'أخرى' ? t('maint.otherVehicle') : (value === 'مقطورة' ? t('nav.trailers') : tv('شاحنة'));
-    return `${kindLabel} · ${plateLabel(plate) || '—'}`;
+    const id = String(plate || '').trim();
+    if (!id) return '—';
+    return String(kind || '').trim() === 'مقطورة' ? id : plateLabel(id);
 }
 
 function maintenanceVehicleCell(row) {
-    const kind = String(row?.vehicle_kind || '').trim();
-    const plate = plateLabel(row?.vehicle_plate || '—');
-    if (kind === 'مقطورة') return `${t('nav.trailers')} · ${plate}`;
-    return plate;
+    return maintenanceVehicleLabel(row?.vehicle_kind, row?.vehicle_plate);
 }
 
 function fillMaintenanceTypeSelect(select, includeAll) {
@@ -13494,9 +13491,8 @@ function maintVehicleOptions(kind, rows) {
     return rows.map(row => {
         const id = String(kind === 'مقطورة' ? row.trailer_no : row.plate || '').trim();
         if (!id) return '';
-        const extra = kind === 'مقطورة' ? tv(String(row.trailer_type || '').trim()) : String(row.model || '').trim();
         const name = kind === 'مقطورة' ? id : plateLabel(id);
-        return `<option value="${escapeHtml(kind + '::' + id)}">${escapeHtml(extra ? `${name} · ${extra}` : name)}</option>`;
+        return `<option value="${escapeHtml(kind + '::' + id)}">${escapeHtml(name)}</option>`;
     }).join('');
 }
 
@@ -15586,9 +15582,8 @@ async function fillMaintenanceVehicleOptions(keepPlate) {
     }
     select.innerHTML = `<option value="">${escapeHtml(t('maint.chooseVehicle'))}</option>` + rows.map(row => {
         const plate = String(row.plate || '').trim();
-        const model = String(row.model || '').trim();
-        const modelLabel = kind === 'مقطورة' ? tv(model) : model;
-        return `<option value="${escapeHtml(plate)}">${escapeHtml(modelLabel ? `${plateLabel(plate)} · ${modelLabel}` : plateLabel(plate))}</option>`;
+        const name = kind === 'مقطورة' ? plate : plateLabel(plate);
+        return `<option value="${escapeHtml(plate)}">${escapeHtml(name)}</option>`;
     }).join('');
     if (current && [...select.options].some(option => option.value === current)) select.value = current;
 }
