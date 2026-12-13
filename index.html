@@ -3157,8 +3157,8 @@
                         <table class="w-full text-right text-xs text-slate-700">
                             <thead class="bg-slate-100 text-slate-700">
                                 <tr>
-                                    <th class="p-3.5 rounded-r-xl" data-i18n="th.plate">رقم اللوحة</th>
-                                    <th class="p-3.5" data-i18n="ui.vehicleKind">النوع</th>
+                                    <th class="p-3.5 rounded-r-xl" data-i18n="ui.vehicleKind">نوع المركبة</th>
+                                    <th class="p-3.5" data-i18n="th.plate">رقم اللوحة</th>
                                     <th class="p-3.5" data-i18n="th.model">الموديل</th>
                                     <th class="p-3.5" data-i18n="th.status">الحالة</th>
                                     <th class="p-3.5" data-i18n="th.docExpiry">انتهاء الوثائق</th>
@@ -22909,8 +22909,8 @@ async function saveEditTrip(e) {
 
                         return `
                             <tr class="hover:bg-slate-50 transition ${rowDim}">
-                                <td class="p-3.5 font-black text-slate-900 font-mono">${escapeHtml(plateLabel(tr.plate))}</td>
                                 <td class="p-3.5 font-bold text-amber-700">${escapeHtml(kindLabel)}</td>
+                                <td class="p-3.5 font-black text-slate-900 font-mono">${escapeHtml(plateLabel(tr.plate))}</td>
                                 <td class="p-3.5 text-slate-600">${escapeHtml(tr.model || '---')}</td>
                                 <td class="p-3.5"><span class="${badgeColor} px-2.5 py-1 rounded-full text-[10px] font-bold">${escapeHtml(tv(shownStatus))}</span></td>
                                 <td class="p-3.5">${compactExpiryHtml([
