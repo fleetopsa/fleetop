@@ -3141,12 +3141,16 @@
                             <i class="fa-solid fa-car-side text-amber-500 ml-2"></i> <span data-i18n="ui.vehiclesList">المركبات المسجلة</span>
                         </h3>
                         <div class="flex flex-wrap items-center gap-2">
-                        <div id="vehicleKindFilterWrap">
+                        <div id="vehicleKindFilterWrap" class="flex items-center gap-2">
                             <select id="vehicleKindFilter" onchange="loadTrucks()" class="p-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-bold outline-none focus:border-amber-500">
                                 <option value="" data-i18n="ui.allVehicles">كل المركبات</option>
                                 <option value="شاحنة" data-i18n="ui.cargoTruck">شاحنة</option>
                                 <option value="أخرى" data-i18n="ui.adminVehicle">مركبة إدارية</option>
                             </select>
+                            <span id="vehicleListCount" class="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-[11px] font-black whitespace-nowrap">
+                                <span data-i18n="ui.vehicleCount">عدد المركبات</span>
+                                <span id="vehicleListCountValue" class="font-mono">0</span>
+                            </span>
                         </div>
                         <button type="button" id="truckAddBtn" onclick="openTruckModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-plus"></i> <span data-i18n="ui.addVehicle">إضافة مركبة</span>
@@ -18237,6 +18241,7 @@ const I18N = {
         'ui.chooseVehicleKind': 'اختر نوع المركبة',
         'ui.chooseVehicleStatus': 'اختر حالة المركبة',
         'ui.allVehicles': 'كل المركبات',
+        'ui.vehicleCount': 'عدد المركبات',
         'ui.vehiclesList': 'المركبات المسجلة',
         'ui.addVehicle': 'إضافة مركبة',
         'ui.editVehicle': 'تعديل بيانات المركبة',
@@ -19604,6 +19609,7 @@ const I18N = {
         'ui.chooseVehicleKind': 'Choose vehicle type',
         'ui.chooseVehicleStatus': 'Choose vehicle status',
         'ui.allVehicles': 'All vehicles',
+        'ui.vehicleCount': 'Vehicle count',
         'ui.vehiclesList': 'Registered vehicles',
         'ui.addVehicle': 'Add vehicle',
         'ui.editVehicle': 'Edit vehicle',
@@ -22891,6 +22897,8 @@ async function saveEditTrip(e) {
                 const kindFilter = document.getElementById('vehicleKindFilter')?.value || '';
                 if (kindFilter === 'شاحنة') visible = visible.filter(tr => isCargoTruck(tr));
                 else if (kindFilter === 'أخرى') visible = visible.filter(tr => !isCargoTruck(tr));
+                const countEl = document.getElementById('vehicleListCountValue');
+                if (countEl) countEl.textContent = visible.length.toLocaleString('en-US');
 
                 if (visible.length > 0) {
                     const sorted = [...visible].sort((a, b) => Number(isInactiveFleetVehicle(a)) - Number(isInactiveFleetVehicle(b)));
@@ -22933,6 +22941,8 @@ ${hasPerm('vehicles', 'delete') ? `<button onclick="deleteTruck(${tr.id})" class
                 }
             } catch (err) {
                 console.error(err);
+                const countEl = document.getElementById('vehicleListCountValue');
+                if (countEl) countEl.textContent = '0';
                 table.innerHTML = `<tr><td colspan="6" class="text-center p-8 text-rose-600">${escapeHtml(t('msg.vehiclesLoadFailed'))}</td></tr>`;
             }
         }
