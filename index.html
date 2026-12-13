@@ -10927,6 +10927,11 @@ const PM_STORAGE_KEY = 'fleetop_pm_intervals';
 let pmIntervalSaved = null;
 let pmIntervalSavedKey = '';
 let maintReportScope = 'fleet';
+const pmIntervalDraft = {};
+
+function pmDraftKey(type) {
+    return pmStorageKey() + '\n' + type;
+}
 
 function pmStorageKey() {
     const cid = typeof currentCompanyId === 'function' ? currentCompanyId() : null;
@@ -10978,11 +10983,33 @@ function applyPmIntervalInput(index, n) {
     if (field.value !== text) field.value = text;
 }
 
+function rememberPmInterval(index, value) {
+    const base = PM_TYPES[Number(index)];
+    if (!base) return 0;
+    const n = parsePmKm(value);
+    if (!n) return 0;
+    pmIntervalDraft[pmDraftKey(base.type)] = n;
+    const field = document.querySelector('#maintPmSettings input[data-pm-index="' + Number(index) + '"]');
+    if (field) {
+        const text = String(n);
+        field.defaultValue = text;
+        field.setAttribute('value', text);
+    }
+    const saved = readPmIntervalStore();
+    if (Number(saved[base.type]) !== n) {
+        saved[base.type] = n;
+        writePmIntervalStore(saved);
+    }
+    return n;
+}
+
 function savePmInterval(index, value, commit) {
     const base = PM_TYPES[Number(index)];
     if (!base) return;
     clearTimeout(savePmInterval._timer);
-    const n = parsePmKm(value);
+    let n = parsePmKm(value);
+    const draft = Number(pmIntervalDraft[pmDraftKey(base.type)]) || 0;
+    if (commit && draft && n === base.km && draft !== n) n = draft;
     if (!n) return;
     const saved = readPmIntervalStore();
     const changed = Number(saved[base.type]) !== n;
@@ -10990,6 +11017,7 @@ function savePmInterval(index, value, commit) {
         saved[base.type] = n;
         writePmIntervalStore(saved);
     }
+    pmIntervalDraft[pmDraftKey(base.type)] = n;
     const refresh = () => {
         applyPmIntervalInput(index, Number(readPmIntervalStore()[base.type]) || n);
         if (!changed) return;
@@ -10998,7 +11026,6 @@ function savePmInterval(index, value, commit) {
             { skipInputs: true }
         );
     };
-    // لا نكتب في الحقل داخل حدث الخروج نفسه؛ بعض المتصفحات تعيد ١٠٠٠٠ بعد انتهاء الحدث
     if (commit) {
         setTimeout(refresh, 0);
         setTimeout(() => applyPmIntervalInput(index, n), 80);
@@ -11006,6 +11033,7 @@ function savePmInterval(index, value, commit) {
 }
 
 function savePmIntervalSoon(index, value) {
+    rememberPmInterval(index, value);
     savePmInterval(index, value, false);
 }
 
