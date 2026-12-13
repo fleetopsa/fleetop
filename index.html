@@ -3306,7 +3306,7 @@
                     <h3 class="font-bold text-slate-900 text-sm mb-1 flex items-center">
                         <i class="fa-solid fa-screwdriver-wrench ml-2 text-amber-500"></i> <span data-i18n="maint.pmTitle">الصيانة الوقائية حسب عداد الكيلومترات (الحالة الحالية)</span>
                     </h3>
-                    <p id="maintPmNote" class="text-[11px] text-slate-500 mb-2" data-i18n="maint.pmNote">يُقدَّر عداد آخر صيانة من أقرب قراءة وقود لتاريخها، والعداد الحالي من آخر تعبئة. عدّل الفاصل لكل نوع حسب جدول المصنّع.</p>
+                    <p id="maintPmNote" class="text-[11px] text-slate-500 mb-2" data-i18n="maint.pmNote">يُستخدم عداد الصيانة المسجَّل، وإن لم يُسجَّل فيُقدَّر (≈) من أقرب قراءة وقود لتاريخها. عدّل الفاصل ثم اضغط حفظ الفواصل.</p>
                     <div id="maintPmSettings" class="no-print flex flex-wrap gap-x-5 gap-y-2 mb-3 pb-3 border-b"></div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-center text-xs text-slate-700">
@@ -10980,61 +10980,76 @@ function applyPmIntervalInput(index, n) {
     if (!field || document.activeElement === field) return;
     const text = String(n);
     field.defaultValue = text;
+    field.setAttribute('value', text);
     if (field.value !== text) field.value = text;
 }
 
-function rememberPmInterval(index, value) {
-    const base = PM_TYPES[Number(index)];
-    if (!base) return 0;
-    const n = parsePmKm(value);
-    if (!n) return 0;
-    pmIntervalDraft[pmDraftKey(base.type)] = n;
-    const field = document.querySelector('#maintPmSettings input[data-pm-index="' + Number(index) + '"]');
-    if (field) {
-        const text = String(n);
-        field.defaultValue = text;
-        field.setAttribute('value', text);
-    }
-    const saved = readPmIntervalStore();
-    if (Number(saved[base.type]) !== n) {
-        saved[base.type] = n;
-        writePmIntervalStore(saved);
-    }
-    return n;
-}
-
-function savePmInterval(index, value, commit) {
+function notePmIntervalDraft(index, value) {
     const base = PM_TYPES[Number(index)];
     if (!base) return;
-    clearTimeout(savePmInterval._timer);
-    let n = parsePmKm(value);
-    const draft = Number(pmIntervalDraft[pmDraftKey(base.type)]) || 0;
-    if (commit && draft && n === base.km && draft !== n) n = draft;
+    const n = parsePmKm(value);
     if (!n) return;
-    const saved = readPmIntervalStore();
-    const changed = Number(saved[base.type]) !== n;
-    if (changed) {
-        saved[base.type] = n;
-        writePmIntervalStore(saved);
-    }
     pmIntervalDraft[pmDraftKey(base.type)] = n;
-    const refresh = () => {
-        applyPmIntervalInput(index, Number(readPmIntervalStore()[base.type]) || n);
-        if (!changed) return;
-        renderMaintenanceInsights(
-            filterMaintenanceRows(maintenanceReportCache, 'maintRepVehicleFilter', 'maintRepTypeFilter'),
-            { skipInputs: true }
-        );
-    };
-    if (commit) {
-        setTimeout(refresh, 0);
-        setTimeout(() => applyPmIntervalInput(index, n), 80);
-    } else savePmInterval._timer = setTimeout(refresh, 300);
+    const field = document.querySelector('#maintPmSettings input[data-pm-index="' + Number(index) + '"]');
+    if (!field) return;
+    const text = String(n);
+    field.defaultValue = text;
+    field.setAttribute('value', text);
 }
 
-function savePmIntervalSoon(index, value) {
-    rememberPmInterval(index, value);
-    savePmInterval(index, value, false);
+function restorePmIntervalField(index) {
+    const base = PM_TYPES[Number(index)];
+    if (!base) return;
+    const draft = Number(pmIntervalDraft[pmDraftKey(base.type)]) || 0;
+    if (!draft) return;
+    setTimeout(() => applyPmIntervalInput(index, draft), 0);
+    setTimeout(() => applyPmIntervalInput(index, draft), 80);
+}
+
+function savePmIntervals() {
+    const inputs = [...document.querySelectorAll('#maintPmSettings input[data-pm-index]')];
+    const state = document.getElementById('maintPmSaveState');
+    if (!inputs.length) return;
+    const saved = { ...readPmIntervalStore() };
+    let invalid = false;
+    inputs.forEach((input) => {
+        const index = Number(input.getAttribute('data-pm-index'));
+        const base = PM_TYPES[index];
+        if (!base) return;
+        let n = parsePmKm(input.value);
+        const draft = Number(pmIntervalDraft[pmDraftKey(base.type)]) || 0;
+        if (draft && n === base.km && draft !== n) n = draft;
+        if (!n) {
+            invalid = true;
+            return;
+        }
+        saved[base.type] = n;
+        pmIntervalDraft[pmDraftKey(base.type)] = n;
+        const text = String(n);
+        input.defaultValue = text;
+        input.setAttribute('value', text);
+        input.value = text;
+    });
+    if (invalid) {
+        if (state) {
+            state.className = 'text-[11px] font-bold text-rose-600';
+            state.textContent = t('maint.pmInvalid');
+        }
+        return;
+    }
+    writePmIntervalStore(saved);
+    renderMaintenanceInsights(
+        filterMaintenanceRows(maintenanceReportCache, 'maintRepVehicleFilter', 'maintRepTypeFilter'),
+        { skipInputs: true }
+    );
+    if (state) {
+        state.className = 'text-[11px] font-bold text-emerald-700';
+        state.textContent = t('maint.pmSaved');
+        clearTimeout(savePmIntervals._timer);
+        savePmIntervals._timer = setTimeout(() => {
+            if (state.textContent === t('maint.pmSaved')) state.textContent = '';
+        }, 2500);
+    }
 }
 
 function maintKmByPlate(startDate, endDate) {
@@ -11082,16 +11097,24 @@ function renderMaintenanceInsights(rows, options) {
         const existing = [...settings.querySelectorAll('input[data-pm-index]')];
         const same = existing.length === intervals.length && existing.every((input, i) => input.getAttribute('data-pm-type') === intervals[i].type);
         if (!same) {
-            settings.innerHTML = intervals.map((p, i) => `
+            settings.innerHTML = intervals.map((p, i) => {
+                const draft = Number(pmIntervalDraft[pmDraftKey(p.type)]) || 0;
+                const km = draft || p.km;
+                return `
             <label class="flex items-center gap-2 text-[11px] font-bold text-slate-600">
                 <span>${escapeHtml(maintenanceTypeLabel(p.type))}</span>
-                <input type="text" inputmode="numeric" autocomplete="off" data-pm-index="${i}" data-pm-type="${escapeHtml(p.type)}" value="${p.km}" oninput="savePmIntervalSoon(${i}, this.value)" onblur="savePmInterval(${i}, this.value, true)" onkeydown="if(event.key==='Enter'){event.preventDefault();savePmInterval(${i}, this.value, true); this.blur();}" class="w-24 h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:border-amber-500">
+                <input type="text" inputmode="numeric" autocomplete="off" data-pm-index="${i}" data-pm-type="${escapeHtml(p.type)}" value="${km}" oninput="notePmIntervalDraft(${i}, this.value)" onblur="restorePmIntervalField(${i})" class="w-24 h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono outline-none focus:border-amber-500">
                 <span class="text-slate-400">${escapeHtml(t('rep.km'))}</span>
-            </label>`).join('');
+            </label>`;
+            }).join('') + `
+            <button type="button" id="maintPmSaveBtn" onclick="savePmIntervals()" class="h-8 px-3 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-[11px]">${escapeHtml(t('maint.pmSave'))}</button>
+            <span id="maintPmSaveState" class="text-[11px] font-bold text-emerald-700"></span>`;
         } else if (!settings.contains(document.activeElement)) {
             existing.forEach((input, i) => {
-                const text = String(intervals[i].km);
+                const draft = Number(pmIntervalDraft[pmDraftKey(intervals[i].type)]) || 0;
+                const text = String(draft || intervals[i].km);
                 input.defaultValue = text;
+                input.setAttribute('value', text);
                 input.value = text;
             });
         }
@@ -17334,7 +17357,7 @@ const I18N = {
         'maint.reportTrucks': 'تقرير صيانة الشاحنات والمقطورات',
         'maint.reportAdmin': 'تقرير صيانة المركبات الأخرى',
         'maint.allOtherVehicles': 'جميع المركبات الأخرى',
-        'maint.pmNoteAdmin': 'هذه الفواصل للمركبات الأخرى فقط، ولا تغيّر فواصل الشاحنات. العداد الحالي من آخر تعبئة أو آخر صيانة.',
+        'maint.pmNoteAdmin': 'هذه الفواصل للمركبات الأخرى فقط، ولا تغيّر فواصل الشاحنات. العداد الحالي من آخر تعبئة أو آخر صيانة. عدّل الفاصل ثم اضغط حفظ الفواصل.',
         'hub.d.fuel': 'الاستهلاك ولتر/100كم وترتيب كفاءة الشاحنات والسائقين',
         'hub.d.revenue': 'الإيرادات والمحصّل والمتبقي حسب الفترة',
         'hub.d.receivables': 'متابعة المبالغ المستحقة لدى العملاء',
@@ -17407,7 +17430,10 @@ const I18N = {
         'maint.cpkNote': 'المسافة محسوبة من قراءات عداد تعبئات الوقود في الفترة نفسها.',
         'maint.cpkCol': 'ر.س/كم',
         'maint.pmTitle': 'الصيانة الوقائية حسب عداد الكيلومترات (الحالة الحالية)',
-        'maint.pmNote': 'يُستخدم عداد الصيانة المسجَّل، وإن لم يُسجَّل فيُقدَّر (≈) من أقرب قراءة وقود لتاريخها. العداد الحالي هو الأعلى من آخر تعبئة وآخر صيانة. عدّل الفاصل لكل نوع حسب جدول المصنّع.',
+        'maint.pmNote': 'يُستخدم عداد الصيانة المسجَّل، وإن لم يُسجَّل فيُقدَّر (≈) من أقرب قراءة وقود لتاريخها. العداد الحالي هو الأعلى من آخر تعبئة وآخر صيانة. عدّل الفاصل ثم اضغط حفظ الفواصل.',
+        'maint.pmSave': 'حفظ الفواصل',
+        'maint.pmSaved': 'تم الحفظ',
+        'maint.pmInvalid': 'أدخل فاصلاً أكبر من صفر لكل نوع.',
         'maint.currentOdo': 'العداد الحالي',
         'maint.pmNone': 'لا يوجد سجل',
         'maint.pmOverdue': 'متأخرة',
@@ -18694,7 +18720,7 @@ const I18N = {
         'maint.reportTrucks': 'Truck and trailer maintenance',
         'maint.reportAdmin': 'Other vehicle maintenance',
         'maint.allOtherVehicles': 'All other vehicles',
-        'maint.pmNoteAdmin': 'These intervals are for other vehicles only and do not change the truck intervals. Current odometer comes from the latest fill or service.',
+        'maint.pmNoteAdmin': 'These intervals are for other vehicles only and do not change the truck intervals. Current odometer comes from the latest fill or service. Edit the interval, then press Save intervals.',
         'hub.d.fuel': 'Consumption, L/100km and truck / driver efficiency ranking',
         'hub.d.revenue': 'Revenue, collected and remaining by period',
         'hub.d.receivables': 'Follow up amounts owed by clients',
@@ -18767,7 +18793,10 @@ const I18N = {
         'maint.cpkNote': 'Distance is derived from fuel-fill odometer readings in the same period.',
         'maint.cpkCol': 'SAR/km',
         'maint.pmTitle': 'Preventive maintenance by odometer (current status)',
-        'maint.pmNote': 'The recorded service odometer is used; if missing it is estimated (≈) from the nearest fuel reading. Current odometer is the highest of the latest fill and service. Adjust the interval per type to your manufacturer schedule.',
+        'maint.pmNote': 'The recorded service odometer is used; if missing it is estimated (≈) from the nearest fuel reading. Current odometer is the highest of the latest fill and service. Edit the interval, then press Save intervals.',
+        'maint.pmSave': 'Save intervals',
+        'maint.pmSaved': 'Saved',
+        'maint.pmInvalid': 'Enter an interval greater than zero for each type.',
         'maint.currentOdo': 'Current odometer',
         'maint.pmNone': 'No record',
         'maint.pmOverdue': 'Overdue by',
