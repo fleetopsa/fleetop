@@ -1426,10 +1426,10 @@
             <button type="button" id="authTabRegister" onclick="switchAuthTab('register')" class="flex-1 px-3 py-2.5 transition" style="background:transparent;color:#e8d5a3" data-i18n="login.tabRegister">إنشاء حساب</button>
         </div>
         
-        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4" autocomplete="off">
             <div>
                 <label class="block text-xs font-bold mb-1" style="color:#e8d5a3" data-i18n="login.companyCode">معرف الشركة</label>
-                <input type="text" id="companyCodeInput" name="company_code" autocomplete="organization" required inputmode="numeric" class="w-full p-3 rounded-xl outline-none text-sm text-white placeholder:text-white/40 font-mono" style="background:rgba(255,255,255,0.08);border:1px solid rgba(196,163,90,0.35);" data-i18n-placeholder="login.companyCodePh" placeholder="مثال: 7012345678">
+                <input type="text" id="companyCodeInput" name="fleetop_login_code" autocomplete="off" autocorrect="off" spellcheck="false" required inputmode="numeric" maxlength="10" readonly onfocus="this.removeAttribute('readonly')" class="w-full p-3 rounded-xl outline-none text-sm text-white placeholder:text-white/40 font-mono" style="background:rgba(255,255,255,0.08);border:1px solid rgba(196,163,90,0.35);" data-i18n-placeholder="login.companyCodePh" placeholder="مثال: 7012345678">
             </div>
             <div>
                 <label class="block text-xs font-bold mb-1" style="color:#e8d5a3" data-i18n="login.username">اسم المستخدم</label>
@@ -7547,16 +7547,52 @@ async function completeAuthLogin(username, password, companyCode, errorBoxId = '
     return true;
 }
 
+function savedCompanyCode() {
+    try {
+        const code = normalizeCompanyCode(localStorage.getItem('fleetop_company_code') || '');
+        if (!code || code === PLATFORM_COMPANY_CODE || !/^\d+$/.test(code)) return '';
+        return code;
+    } catch (err) {
+        return '';
+    }
+}
+
+function rememberCompanyCode(raw) {
+    const code = normalizeCompanyCode(raw);
+    if (!code || code === PLATFORM_COMPANY_CODE || !/^\d+$/.test(code)) return;
+    try { localStorage.setItem('fleetop_company_code', code); } catch (err) {}
+}
+
 function restoreLastCompanyCode() {
-    const code = localStorage.getItem('fleetop_company_code') || '';
     const input = document.getElementById('companyCodeInput');
-    if (!input || !code || code === PLATFORM_COMPANY_CODE) return;
-    input.value = code;
+    if (!input) return;
+    const saved = savedCompanyCode();
+    const raw = String(input.value || '').trim();
+    const current = normalizeCompanyCode(raw);
+    const numeric = !!raw && /^\d+$/.test(current);
+    if (numeric) {
+        if (isValidUnifiedCompanyCode(current)) rememberCompanyCode(current);
+        if (input.value !== current) input.value = current;
+        return;
+    }
+    if (!raw && document.activeElement === input) return;
+    if (saved) input.value = saved;
+}
+
+function installCompanyCodeMemory() {
+    const input = document.getElementById('companyCodeInput');
+    if (!input || input.dataset.codeMemory === '1') return;
+    input.dataset.codeMemory = '1';
+    const keep = () => restoreLastCompanyCode();
+    input.addEventListener('change', keep);
+    input.addEventListener('blur', keep);
+    [0, 250, 800].forEach((ms) => setTimeout(keep, ms));
 }
 
 async function handleLogin(e) {
     e.preventDefault();
     if (loginBusy) return;
+    restoreLastCompanyCode();
     const companyCode = document.getElementById('companyCodeInput').value.trim();
     const u = document.getElementById('usernameInput').value.trim();
     const p = document.getElementById('passwordInput').value.trim();
@@ -24097,6 +24133,7 @@ async function loadUsers(options = {}) {
             window.addEventListener('resize', syncSidebarToggleBtn);
             try {
                 if (typeof restoreLastCompanyCode === 'function') restoreLastCompanyCode();
+                if (typeof installCompanyCodeMemory === 'function') installCompanyCodeMemory();
             } catch (err) {}
             restoreSession();
             ['loginForm', 'registerForm'].forEach((id) => {
