@@ -14326,9 +14326,7 @@ function fillFuelTruckSelect(selectId, includeAll) {
     const current = select.value;
     const options = fuelTrucks.map(row => {
         const plate = String(row.plate || '').trim();
-        const model = String(row.model || '').trim();
-        const label = model ? `${plateLabel(plate)} · ${model}` : plateLabel(plate);
-        return `<option value="${escapeHtml(plate)}">${escapeHtml(label)}</option>`;
+        return `<option value="${escapeHtml(plate)}">${escapeHtml(plateLabel(plate))}</option>`;
     }).join('');
     const first = includeAll
         ? `<option value="">${escapeHtml(t('ui.allTrucks'))}</option>`
@@ -21212,12 +21210,10 @@ async function renderAnalyticsDashboard() {
                     : [...new Set(activeTrips.map(t => t.truck_plate).filter(Boolean))];
                 truckCards.innerHTML = plates.length ? plates.map(plate => {
                     const count = activeTrips.filter(t => t.truck_plate === plate).length;
-                    const model = (trucks || []).find(tr => tr.plate === plate)?.model || '';
                     return `
                         <div class="inline-flex items-center gap-2 h-11 bg-slate-50 border border-slate-200 rounded-xl px-3">
                             <i class="fa-solid fa-truck text-amber-500 text-xs"></i>
-                            <span class="font-bold font-mono text-xs text-slate-900">${plate}</span>
-                            ${model ? `<span class="text-[10px] text-slate-400 max-w-[7rem] truncate">${model}</span>` : ''}
+                            <span class="font-bold font-mono text-xs text-slate-900">${escapeHtml(plateLabel(plate))}</span>
                             <span class="font-black font-mono text-base text-amber-600 leading-none">${count}</span>
                             <span class="text-[10px] font-bold text-slate-500">${t('msg.tripWord')}</span>
                         </div>
@@ -21413,7 +21409,7 @@ async function renderAnalyticsDashboard() {
 
             if (truckSelect) {
                 truckSelect.innerHTML = `<option value="">${t('ui.chooseTruck')}...</option>` +
-                    readyTrucks.map(truck => `<option value="${escapeHtml(truck.plate)}">${t('ui.plateLabel')}: ${escapeHtml(plateLabel(truck.plate))} (${escapeHtml(truck.model || '—')})</option>`).join('');
+                    readyTrucks.map(truck => `<option value="${escapeHtml(truck.plate)}">${escapeHtml(plateLabel(truck.plate))}</option>`).join('');
             }
             if (driverSelect) {
                 driverSelect.innerHTML = `<option value="">${t('ui.chooseDriver')}...</option>` +
@@ -22545,11 +22541,7 @@ async function fillEditFleetOptions(trip) {
     const names = (drivers || []).filter(isTripDriver).map(d => String(d.name || '').trim()).filter(Boolean);
     if (currentPlate && !plates.includes(currentPlate)) plates.unshift(currentPlate);
     if (currentDriver && !names.includes(currentDriver)) names.unshift(currentDriver);
-    truckSelect.innerHTML = plates.map(plate => {
-        const row = (trucks || []).find(t => String(t.plate || '').trim() === plate);
-        const status = row?.status ? ` (${tv(row.status)})` : '';
-        return `<option value="${escapeHtml(plate)}">${escapeHtml(plateLabel(plate) + status)}</option>`;
-    }).join('');
+    truckSelect.innerHTML = plates.map(plate => `<option value="${escapeHtml(plate)}">${escapeHtml(plateLabel(plate))}</option>`).join('');
     driverSelect.innerHTML = names.map(name => {
         const row = (drivers || []).find(d => String(d.name || '').trim() === name);
         const status = row?.status ? ` (${tv(row.status)})` : '';
