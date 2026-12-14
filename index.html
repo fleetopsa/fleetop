@@ -10937,10 +10937,31 @@ function pmDraftKey(type) {
     return pmStorageKey() + '\n' + type;
 }
 
-function pmStorageKey() {
+function pmScopeName() {
+    return maintReportScope === 'admin' ? 'admin' : 'fleet';
+}
+
+function pmStorageKeyFor(scope) {
     const cid = typeof currentCompanyId === 'function' ? currentCompanyId() : null;
-    const prefix = maintReportScope === 'admin' ? PM_STORAGE_KEY + ':admin' : PM_STORAGE_KEY;
+    const prefix = scope === 'admin' ? PM_STORAGE_KEY + ':admin' : PM_STORAGE_KEY;
     return cid != null && cid !== '' ? prefix + ':' + cid : prefix;
+}
+
+function pmStorageKey() {
+    return pmStorageKeyFor(pmScopeName());
+}
+
+function companyPmBag() {
+    let raw = companySettings?.pm_intervals;
+    if (typeof raw === 'string') {
+        try { raw = JSON.parse(raw); } catch (e) { raw = null; }
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return raw;
+}
+
+function pmIntervalsDbReady() {
+    return !!(companySettings && Object.prototype.hasOwnProperty.call(companySettings, 'pm_intervals'));
 }
 
 function parsePmKm(value) {
@@ -10954,6 +10975,13 @@ function parsePmKm(value) {
 
 function readPmIntervalStore() {
     const key = pmStorageKey();
+    if (pmIntervalsDbReady()) {
+        const scope = companyPmBag()[pmScopeName()];
+        const parsed = scope && typeof scope === 'object' && !Array.isArray(scope) ? scope : {};
+        pmIntervalSaved = parsed;
+        pmIntervalSavedKey = key;
+        return parsed;
+    }
     if (pmIntervalSaved && pmIntervalSavedKey === key) return pmIntervalSaved;
     let parsed = {};
     try {
@@ -10988,17 +11016,16 @@ function applyPmIntervalInput(index, n) {
     if (field.value !== text) field.value = text;
 }
 
+let pmCapturedForSave = null;
+
 function notePmIntervalDraft(index, value) {
     const base = PM_TYPES[Number(index)];
     if (!base) return;
+    const field = document.querySelector('#maintPmSettings input[data-pm-index="' + Number(index) + '"]');
+    if (field && document.activeElement !== field) return;
     const n = parsePmKm(value);
     if (!n) return;
     pmIntervalDraft[pmDraftKey(base.type)] = n;
-    const field = document.querySelector('#maintPmSettings input[data-pm-index="' + Number(index) + '"]');
-    if (!field) return;
-    const text = String(n);
-    field.defaultValue = text;
-    field.setAttribute('value', text);
 }
 
 function restorePmIntervalField(index) {
@@ -11010,9 +11037,110 @@ function restorePmIntervalField(index) {
     setTimeout(() => applyPmIntervalInput(index, draft), 80);
 }
 
-function savePmIntervals() {
+function capturePmIntervalsFromFields() {
+    const snap = {};
+    document.querySelectorAll('#maintPmSettings input[data-pm-index]').forEach((input) => {
+        const index = Number(input.getAttribute('data-pm-index'));
+        const base = PM_TYPES[index];
+        if (!base) return;
+        const n = parsePmKm(input.value);
+        if (!n) return;
+        const key = pmDraftKey(base.type);
+        const prev = Number(pmIntervalDraft[key]) || 0;
+        if (prev && prev !== base.km && n === base.km) {
+            snap[base.type] = prev;
+            return;
+        }
+        pmIntervalDraft[key] = n;
+        snap[base.type] = n;
+    });
+    pmCapturedForSave = snap;
+}
+
+function normalizePmBag(raw) {
+    const out = {};
+    PM_TYPES.forEach((item) => {
+        const n = Math.round(Number(raw?.[item.type]));
+        if (n > 0) out[item.type] = n;
+    });
+    return out;
+}
+
+function pmSaveErrorText(error) {
+    const msg = String(error?.message || error || '');
+    if (/صلاحية|permission/i.test(msg)) return msg;
+    if (!msg || /schema cache|could not find|pm_intervals|fleetop_set_pm_intervals|column/i.test(msg)) return t('maint.pmDbMissing');
+    return msg;
+}
+
+function rememberCompanyPmIntervals(bag) {
+    companySettings.pm_intervals = bag && typeof bag === 'object' ? bag : {};
+    if (!Object.prototype.hasOwnProperty.call(companySettings, 'pm_intervals')) companySettings.pm_intervals = bag || {};
+    pmIntervalSaved = null;
+    pmIntervalSavedKey = '';
+    try {
+        const key = companySettingsStorageKey();
+        const cached = JSON.parse(localStorage.getItem(key) || '{}');
+        cached.pm_intervals = companySettings.pm_intervals;
+        localStorage.setItem(key, JSON.stringify(cached));
+    } catch (e) { /* العرض يبقى من الذاكرة */ }
+}
+
+async function persistPmIntervals(scope, intervals) {
+    const clean = normalizePmBag(intervals);
+    let rpcError = null;
+    try {
+        const rpc = await client.rpc('fleetop_set_pm_intervals', { p_scope: scope, p_intervals: clean });
+        if (!rpc.error) {
+            let bag = rpc.data;
+            if (typeof bag === 'string') {
+                try { bag = JSON.parse(bag); } catch (e) { bag = null; }
+            }
+            if (bag && typeof bag === 'object' && !Array.isArray(bag)) {
+                rememberCompanyPmIntervals(bag);
+                return { ok: true };
+            }
+        } else rpcError = rpc.error;
+    } catch (err) {
+        rpcError = err;
+    }
+    if (companySettings?.id) {
+        const next = { ...companyPmBag(), [scope]: clean };
+        const res = await client.from('company_settings').update({ pm_intervals: next }).eq('id', companySettings.id).select('pm_intervals').maybeSingle();
+        if (!res.error && res.data && Object.prototype.hasOwnProperty.call(res.data, 'pm_intervals')) {
+            rememberCompanyPmIntervals(res.data.pm_intervals || next);
+            return { ok: true };
+        }
+        rpcError = res.error || rpcError;
+    }
+    return { ok: false, error: rpcError };
+}
+
+function showPmSaveState(text, ok) {
+    let state = document.getElementById('maintPmSaveState');
+    const host = document.getElementById('maintPmSettings');
+    if (!state && host) {
+        state = document.createElement('span');
+        state.id = 'maintPmSaveState';
+        host.appendChild(state);
+    }
+    if (!state) return;
+    state.className = 'text-[11px] font-bold ' + (ok ? 'text-emerald-700' : 'text-rose-600');
+    state.textContent = text;
+    clearTimeout(savePmIntervals._timer);
+    if (ok) {
+        savePmIntervals._timer = setTimeout(() => {
+            if (state.textContent === text) state.textContent = '';
+        }, 2500);
+    }
+}
+
+async function savePmIntervals() {
+    if (savePmIntervals._busy) return;
+    if (!pmCapturedForSave) capturePmIntervalsFromFields();
+    const snap = pmCapturedForSave || {};
+    pmCapturedForSave = null;
     const inputs = [...document.querySelectorAll('#maintPmSettings input[data-pm-index]')];
-    const state = document.getElementById('maintPmSaveState');
     if (!inputs.length) return;
     const saved = { ...readPmIntervalStore() };
     let invalid = false;
@@ -11021,39 +11149,47 @@ function savePmIntervals() {
         const base = PM_TYPES[index];
         if (!base) return;
         let n = parsePmKm(input.value);
+        const captured = Number(snap[base.type]) || 0;
         const draft = Number(pmIntervalDraft[pmDraftKey(base.type)]) || 0;
-        if (draft && n === base.km && draft !== n) n = draft;
+        const committed = parsePmKm(input.getAttribute('value'));
+        if (captured && n !== captured) n = captured;
+        else if (draft && committed && n === committed && draft !== n) n = draft;
+        else if (draft && n === base.km && draft !== n) n = draft;
         if (!n) {
             invalid = true;
             return;
         }
         saved[base.type] = n;
         pmIntervalDraft[pmDraftKey(base.type)] = n;
-        const text = String(n);
-        input.defaultValue = text;
-        input.setAttribute('value', text);
-        input.value = text;
     });
     if (invalid) {
-        if (state) {
-            state.className = 'text-[11px] font-bold text-rose-600';
-            state.textContent = t('maint.pmInvalid');
-        }
+        showPmSaveState(t('maint.pmInvalid'), false);
         return;
     }
-    writePmIntervalStore(saved);
-    renderMaintenanceInsights(
-        filterMaintenanceRows(maintenanceReportCache, 'maintRepVehicleFilter', 'maintRepTypeFilter'),
-        { skipInputs: true }
-    );
-    if (state) {
-        state.className = 'text-[11px] font-bold text-emerald-700';
-        state.textContent = t('maint.pmSaved');
-        clearTimeout(savePmIntervals._timer);
-        savePmIntervals._timer = setTimeout(() => {
-            if (state.textContent === t('maint.pmSaved')) state.textContent = '';
-        }, 2500);
+    const btn = document.getElementById('maintPmSaveBtn');
+    savePmIntervals._busy = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = t('ui.saving');
     }
+    const result = await persistPmIntervals(pmScopeName(), saved);
+    savePmIntervals._busy = false;
+    if (!result.ok) {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = t('maint.pmSave');
+        }
+        const message = pmSaveErrorText(result.error);
+        showPmSaveState(message, false);
+        alert(message);
+        return;
+    }
+    const host = document.getElementById('maintPmSettings');
+    if (host) host.innerHTML = '';
+    renderMaintenanceInsights(
+        filterMaintenanceRows(maintenanceReportCache, 'maintRepVehicleFilter', 'maintRepTypeFilter')
+    );
+    showPmSaveState(t('maint.pmSaved'), true);
 }
 
 function maintKmByPlate(startDate, endDate) {
@@ -11111,7 +11247,7 @@ function renderMaintenanceInsights(rows, options) {
                 <span class="text-slate-400">${escapeHtml(t('rep.km'))}</span>
             </label>`;
             }).join('') + `
-            <button type="button" id="maintPmSaveBtn" onclick="savePmIntervals()" class="h-8 px-3 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-[11px]">${escapeHtml(t('maint.pmSave'))}</button>
+            <button type="button" id="maintPmSaveBtn" onpointerdown="capturePmIntervalsFromFields()" onmousedown="capturePmIntervalsFromFields()" onclick="savePmIntervals()" class="h-8 px-3 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-lg text-[11px]">${escapeHtml(t('maint.pmSave'))}</button>
             <span id="maintPmSaveState" class="text-[11px] font-bold text-emerald-700"></span>`;
         } else if (!settings.contains(document.activeElement)) {
             existing.forEach((input, i) => {
@@ -17436,6 +17572,7 @@ const I18N = {
         'maint.pmSave': 'حفظ الفواصل',
         'maint.pmSaved': 'تم الحفظ',
         'maint.pmInvalid': 'أدخل فاصلاً أكبر من صفر لكل نوع.',
+        'maint.pmDbMissing': 'تعذر حفظ الفواصل في قاعدة الشركة. نفّذ ملف fleetop-pm-intervals.sql مرة واحدة في Supabase ثم أعد المحاولة.',
         'maint.currentOdo': 'العداد الحالي',
         'maint.pmNone': 'لا يوجد سجل',
         'maint.pmOverdue': 'متأخرة',
@@ -18800,6 +18937,7 @@ const I18N = {
         'maint.pmSave': 'Save intervals',
         'maint.pmSaved': 'Saved',
         'maint.pmInvalid': 'Enter an interval greater than zero for each type.',
+        'maint.pmDbMissing': 'Could not save the intervals in the company database. Run fleetop-pm-intervals.sql once in Supabase, then try again.',
         'maint.currentOdo': 'Current odometer',
         'maint.pmNone': 'No record',
         'maint.pmOverdue': 'Overdue by',
@@ -20005,6 +20143,10 @@ async function loadCompanySettings() {
     fillCompanySettingsForm();
     applyCompanyBranding();
     paintCommissionFieldLabels();
+    const maintReport = document.getElementById('maintenanceReportSection');
+    if (maintReport && !maintReport.classList.contains('hidden') && typeof renderMaintenanceReportView === 'function') {
+        renderMaintenanceReportView();
+    }
 }
 
 function fillCompanySettingsForm() {
