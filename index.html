@@ -3532,6 +3532,7 @@
                             <select id="driverStatus" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                                 <option value="" data-i18n="ui.chooseEmployeeStatus">اختر حالة الموظف</option>
                                 <option value="متوفر" data-i18n="ui.available">متوفر</option>
+                                <option id="staffOnDutyOption" value="على رأس العمل" hidden data-i18n="ui.onDuty">على رأس العمل</option>
                                 <option id="driverStatusTripOption" value="في رحلة" data-i18n="ui.onTrip">في رحلة</option>
                                 <option value="إجازة" data-i18n="ui.leave">إجازة</option>
                                 <option value="متوقف مؤقتاً" data-i18n="ui.pausedTemp">متوقف مؤقتاً</option>
@@ -9515,7 +9516,9 @@ function driverStatusForTrips(driver, assignments) {
     const name = normalizeFleetKey(driver?.name);
     const blocked = isStaffBlockedStatus(driver?.status);
     if (isTripDriver(driver) && name && assignments.drivers.has(name) && !blocked) return 'في رحلة';
-    if (String(driver?.status || '').trim() === 'في رحلة') return 'متوفر';
+    const stored = String(driver?.status || '').trim();
+    if (!isTripDriver(driver) && (stored === 'في رحلة' || stored === 'متوفر')) return 'على رأس العمل';
+    if (stored === 'في رحلة') return 'متوفر';
     return driver?.status;
 }
 
@@ -9597,12 +9600,25 @@ async function syncFleetStatusesToDb(trucks, drivers, assignments) {
         }));
     }
     if (freeDriverIds.length) {
-        writes.push(client.from('drivers').update({ status: 'متوفر' }).in('id', freeDriverIds).then(({ error }) => {
-            if (!error) freeDriverIds.forEach(id => {
-                const row = drivers.find(driver => driver.id === id);
-                if (row) row.status = 'متوفر';
-            });
-        }));
+        const freeRows = freeDriverIds.map(id => (drivers || []).find(driver => driver.id === id)).filter(Boolean);
+        const readyIds = freeRows.filter(isTripDriver).map(driver => driver.id);
+        const onDutyIds = freeRows.filter(driver => !isTripDriver(driver)).map(driver => driver.id);
+        if (readyIds.length) {
+            writes.push(client.from('drivers').update({ status: 'متوفر' }).in('id', readyIds).then(({ error }) => {
+                if (!error) readyIds.forEach(id => {
+                    const row = drivers.find(driver => driver.id === id);
+                    if (row) row.status = 'متوفر';
+                });
+            }));
+        }
+        if (onDutyIds.length) {
+            writes.push(client.from('drivers').update({ status: 'على رأس العمل' }).in('id', onDutyIds).then(({ error }) => {
+                if (!error) onDutyIds.forEach(id => {
+                    const row = drivers.find(driver => driver.id === id);
+                    if (row) row.status = 'على رأس العمل';
+                });
+            }));
+        }
     }
     await Promise.all(writes);
 }
@@ -12162,21 +12178,25 @@ async function releaseFleetIfIdle(trip, exceptTripNo) {
     if (driverIdentifier && !driverBusy) {
         let { data: matched, error: findError } = await client
             .from('drivers')
-            .select('id, name, status')
+            .select('id, name, status, job_title, staff_kind')
             .eq('name', driverIdentifier);
         if (findError) console.error('خطأ في جلب السائق للتحرير:', findError);
         if (!(matched || []).length) {
-            const { data: allDrivers } = await client.from('drivers').select('id, name, status');
+            const { data: allDrivers } = await client.from('drivers').select('id, name, status, job_title, staff_kind');
             matched = (allDrivers || []).filter(dr => sameFleetValue(dr.name, driverIdentifier));
         }
-        const freeIds = (matched || [])
-            .filter(dr => String(dr.status || '').trim() === 'في رحلة')
-            .map(dr => dr.id)
-            .filter(id => id != null);
-        if (freeIds.length) {
-            const { error } = await client.from('drivers').update({ status: 'متوفر' }).in('id', freeIds);
+        const freeRows = (matched || []).filter(dr => String(dr.status || '').trim() === 'في رحلة');
+        const readyIds = freeRows.filter(isTripDriver).map(dr => dr.id).filter(id => id != null);
+        const onDutyIds = freeRows.filter(dr => !isTripDriver(dr)).map(dr => dr.id).filter(id => id != null);
+        if (readyIds.length) {
+            const { error } = await client.from('drivers').update({ status: 'متوفر' }).in('id', readyIds);
             if (error) console.error('خطأ في تحرير السائق:', error);
-        } else if (!(matched || []).length) {
+        }
+        if (onDutyIds.length) {
+            const { error } = await client.from('drivers').update({ status: 'على رأس العمل' }).in('id', onDutyIds);
+            if (error) console.error('خطأ في تحرير الموظف:', error);
+        }
+        if (!freeRows.length && !(matched || []).length) {
             console.warn('تحرير السائق: لم يُعثر على اسم مطابق', driverIdentifier);
         }
     }
@@ -13593,8 +13613,10 @@ function normalizeStaffStatusValue(status) {
     return s;
 }
 
-function displayStaffStatus(status) {
-    return normalizeStaffStatusValue(status);
+function displayStaffStatus(status, person) {
+    const s = normalizeStaffStatusValue(status);
+    if (person && !isTripDriver(person) && (s === 'متوفر' || s === 'في رحلة')) return 'على رأس العمل';
+    return s;
 }
 
 function isBlockedFleetVehicle(row) {
@@ -16467,7 +16489,7 @@ function buildExpiryProfiles() {
             { label: t('ui.iqamaNo'), value: iqama || '—' },
             { label: t('ui.job'), value: tv(jobLabel) },
             { label: t('ui.phone'), value: person.phone || '—' },
-            { label: t('th.status'), value: tv(displayStaffStatus(person.status) || '—') }
+            { label: t('th.status'), value: tv(displayStaffStatus(person.status, person) || '—') }
         ];
         profiles.push({
             category: tripDriver ? 'سائق' : 'موظف',
@@ -17037,18 +17059,35 @@ function applyVehicleScreenLabels() {
 function syncStaffDriverFields() {
     const selectVal = document.getElementById('staffJobTitle')?.value || '';
     const job = selectedStaffJobTitle() || selectVal;
-    const isDriver = isTruckDriverJob(job) || selectVal === 'سائق شاحنة';
+    const jobChosen = !!String(job || '').trim();
+    const isDriver = jobChosen && (isTruckDriverJob(job) || selectVal === 'سائق شاحنة');
+    const isAdminStaff = jobChosen && !isDriver;
     // حقول رخصة القيادة وبطاقة السائق تظهر لسائق الشاحنة
     document.querySelectorAll('.staff-driver-only').forEach(el => {
         el.classList.toggle('hidden', !isDriver);
         el.style.display = isDriver ? '' : 'none';
     });
+    const statusSelect = document.getElementById('driverStatus');
     const tripOption = document.getElementById('driverStatusTripOption');
+    const availableOption = statusSelect?.querySelector('option[value="متوفر"]');
+    const onDutyOption = document.getElementById('staffOnDutyOption');
+    if (availableOption) {
+        availableOption.hidden = isAdminStaff;
+        availableOption.classList.toggle('hidden', isAdminStaff);
+    }
+    if (onDutyOption) {
+        onDutyOption.hidden = !isAdminStaff;
+        onDutyOption.classList.toggle('hidden', !isAdminStaff);
+    }
     if (tripOption) {
+        tripOption.hidden = !isDriver;
         tripOption.classList.toggle('hidden', !isDriver);
-        if (!isDriver && document.getElementById('driverStatus')?.value === 'في رحلة') {
-            document.getElementById('driverStatus').value = 'متوفر';
-        }
+    }
+    if (!statusSelect) return;
+    if (isAdminStaff && (statusSelect.value === 'في رحلة' || statusSelect.value === 'متوفر')) {
+        statusSelect.value = 'على رأس العمل';
+    } else if (isDriver && statusSelect.value === 'على رأس العمل') {
+        statusSelect.value = 'متوفر';
     }
 }
 
@@ -18073,6 +18112,7 @@ const I18N = {
         'ui.retired': 'خارج الخدمة',
         'ui.sold': 'مباعة',
         'ui.available': 'متوفر',
+        'ui.onDuty': 'على رأس العمل',
         'ui.leave': 'إجازة',
         'ui.suspended': 'موقوف',
         'ui.suspendedWork': 'موقوف عن العمل',
@@ -18291,6 +18331,7 @@ const I18N = {
         'v.خارج الخدمة': 'خارج الخدمة',
         'v.مباعة': 'مباعة',
         'v.متوفر': 'متوفر',
+        'v.على رأس العمل': 'على رأس العمل',
         'v.إجازة': 'إجازة',
         'v.في إجازة': 'إجازة',
         'v.موقوف': 'موقوف عن العمل',
@@ -19438,6 +19479,7 @@ const I18N = {
         'ui.retired': 'Retired',
         'ui.sold': 'Sold',
         'ui.available': 'Available',
+        'ui.onDuty': 'On duty',
         'ui.leave': 'On leave',
         'ui.suspended': 'Suspended',
         'ui.suspendedWork': 'Suspended from work',
@@ -19662,6 +19704,7 @@ const I18N = {
         'v.خارج الخدمة': 'Retired',
         'v.مباعة': 'Sold',
         'v.متوفر': 'Available',
+        'v.على رأس العمل': 'On duty',
         'v.إجازة': 'On leave',
         'v.في إجازة': 'On leave',
         'v.موقوف': 'Suspended from work',
@@ -23471,7 +23514,7 @@ async function cancelTrip(tripNo) {
             const payload = payloadForWrite(withCompany({
                 name,
                 phone,
-                status: (!tripDriver && status === 'في رحلة') ? 'متوفر' : status,
+                status: (!tripDriver && (status === 'في رحلة' || status === 'متوفر')) ? 'على رأس العمل' : status,
                 staff_kind: tripDriver ? 'سائق' : 'موظف',
                 job_title: jobTitle,
                 iqama_no: emptyToNull(document.getElementById('staffIqamaNo')?.value),
