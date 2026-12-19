@@ -2370,7 +2370,7 @@
                     <i class="fa-solid fa-print"></i> <span data-i18n="ui.printReport">طباعة التقرير</span>
                 </button>
                 <button type="button" id="subAddBtn" onclick="openSubcontractModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition">
-                    <i class="fa-solid fa-plus"></i> <span data-i18n="sub.add">تسجيل حمولة باطن</span>
+                    <i class="fa-solid fa-plus"></i> <span data-i18n="sub.add">إضافة رحلة من الباطن</span>
                 </button>
             </div>
         </div>
@@ -2394,7 +2394,7 @@
     <div id="subcontractModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900 max-h-[92dvh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
-                <h3 id="subcontractFormTitle" class="font-bold text-slate-900 text-sm" data-i18n="sub.add">تسجيل حمولة باطن</h3>
+                <h3 id="subcontractFormTitle" class="font-bold text-slate-900 text-sm" data-i18n="sub.add">إضافة رحلة من الباطن</h3>
                 <button type="button" onclick="closeSubcontractModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="subcontractForm" onsubmit="saveSubcontractTrip(event)" class="space-y-3">
@@ -2433,7 +2433,7 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.clientSettle">سداد العميل</label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.clientSettle">آلية السداد</label>
                         <select id="subClientSettle" onchange="syncSubcontractClientSettle()" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                             <option value="نقدي" data-i18n="ui.cash">نقدي</option>
                             <option value="آجل" data-i18n="ui.credit">آجل</option>
@@ -2500,23 +2500,9 @@
                     <p id="subDriverIdFileLabel" class="text-[11px] text-slate-500 mt-1"></p>
                     <p class="text-[10px] text-slate-400 mt-1" data-i18n="sub.idCopyHint">صورة أو PDF حتى 8 ميجا. إذا كان الناقل فردياً تُسجل بيانات السائق نفسها.</p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.carrierPay">سداد الناقل</label>
-                        <select id="subCarrierMethod" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
-                            <option value="نقدي" data-i18n="ui.cash">نقدي</option>
-                            <option value="آجل" data-i18n="ui.credit">آجل</option>
-                            <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.carrierDueDate">استحقاق الناقل</label>
-                        <input type="date" id="subCarrierDue" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono">
-                    </div>
-                    <div id="subBrokerWrap">
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.broker">المندوب</label>
-                        <select id="subBroker" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"></select>
-                    </div>
+                <div id="subBrokerWrap">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.broker">المندوب</label>
+                    <select id="subBroker" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"></select>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.notes">ملاحظات</label>
@@ -2540,8 +2526,16 @@
                 <input type="hidden" id="subPayId">
                 <input type="hidden" id="subPayKind">
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.payAmount">المبلغ</label>
-                    <input type="number" id="subPayAmount" required min="0" step="0.01" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.remainingNow">المبلغ المتبقي الحالي</label>
+                    <input type="text" id="subPayRemainingNow" readonly class="w-full p-3 bg-slate-100 text-rose-600 border border-slate-200 rounded-xl text-xs font-black font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.payNow">المبلغ المراد سداده الآن (لإغلاق الحساب)</label>
+                    <input type="number" id="subPayAmount" required min="0.01" step="0.01" oninput="syncSubcontractPayRemaining()" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono">
+                </div>
+                <div id="subPayLeftWrap" class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.remaining">متبقي</label>
+                    <input type="text" id="subPayLeft" readonly class="w-full p-3 bg-slate-100 text-rose-600 border border-slate-200 rounded-xl text-xs font-black font-mono">
                 </div>
                 <div id="subPayMethodWrap">
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.payMethod">طريقة السداد</label>
@@ -4181,7 +4175,7 @@
                 <div id="brokerCommRemaining" class="recv-kpi-value">0.00</div>
             </div>
             <div class="recv-kpi recv-kpi-trips">
-                <div class="recv-kpi-label" data-i18n="sub.brokerLoads">حمولات المندوب</div>
+                <div class="recv-kpi-label" data-i18n="ui.tripCount">عدد الرحلات</div>
                 <div id="brokerCommCount" class="recv-kpi-value">0</div>
             </div>
         </div>
@@ -4192,7 +4186,7 @@
                     <thead class="bg-slate-100 text-slate-700">
                         <tr>
                             <th class="p-3 rounded-r-xl" data-i18n="sub.broker">المندوب</th>
-                            <th class="p-3" data-i18n="sub.brokerLoads">حمولات المندوب</th>
+                            <th class="p-3" data-i18n="ui.tripCount">عدد الرحلات</th>
                             <th class="p-3" data-i18n="ui.totalComms">إجمالي العمولات</th>
                             <th class="p-3" data-i18n="ui.paid">المدفوع</th>
                             <th class="p-3 rounded-l-xl" data-i18n="ui.remaining">المتبقي</th>
@@ -4210,7 +4204,7 @@
                         <tr><td data-i18n="ui.totalComms">إجمالي العمولات</td><td id="brokerCommPrintEarned">0.00</td></tr>
                         <tr><td data-i18n="ui.paid">المدفوع</td><td id="brokerCommPrintPaid">0.00</td></tr>
                         <tr><td data-i18n="ui.remaining">المتبقي</td><td id="brokerCommPrintRemaining">0.00</td></tr>
-                        <tr><td data-i18n="sub.brokerLoads">حمولات المندوب</td><td id="brokerCommPrintCount">0</td></tr>
+                        <tr><td data-i18n="ui.tripCount">عدد الرحلات</td><td id="brokerCommPrintCount">0</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -4821,7 +4815,7 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.clientSettle">سداد العميل</label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.clientSettle">آلية السداد</label>
                         <select id="tripClientSettle" onchange="syncTripClientSettle('trip')" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                             <option value="نقدي" data-i18n="ui.cash">نقدي</option>
                             <option value="آجل" data-i18n="ui.credit">آجل</option>
@@ -4969,7 +4963,7 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.clientSettle">سداد العميل</label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.clientSettle">آلية السداد</label>
                         <select id="editTripClientSettle" onchange="syncTripClientSettle('editTrip')" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                             <option value="نقدي" data-i18n="ui.cash">نقدي</option>
                             <option value="آجل" data-i18n="ui.credit">آجل</option>
@@ -5059,7 +5053,7 @@
                 <input type="text" id="modalDisplayRemaining" readonly class="w-full p-3 bg-slate-100 text-rose-600 border border-slate-200 rounded-xl text-xs font-black font-mono">
             </div>
             <div id="priorPaymentsBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] leading-5 text-slate-600"></div>
-            <p id="modalCreditSettleNote" class="hidden text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-5" data-i18n="trip.settleUseDebt">سداد هذا العميل آجل. التحصيل يكون لكامل المديونية وليس للرحلة.</p>
+            <p id="modalCreditSettleNote" class="hidden text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-5" data-i18n="trip.settleUseDebt">(سداد آجل - إجمالي المديونية)</p>
             <div id="modalPayNowWrap">
                 <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="f.payNow">المبلغ المراد سداده الآن (لإغلاق الحساب)</label>
                 <input type="number" id="modalPaymentInput" required min="0" step="0.01" inputmode="decimal" class="w-full p-3 bg-slate-50 text-slate-900 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500 font-mono" placeholder="0.00">
@@ -9355,7 +9349,7 @@ function tripPaymentLabel(trip) {
     const paid = parseFloat(trip?.paid_amount || 0);
     const total = parseFloat(trip?.total_amount || 0);
     const remaining = parseFloat(trip?.remaining_amount || 0);
-    if (isCancelledTrip(trip)) return tv('ساقط من الحساب');
+    if (isCancelledTrip(trip)) return tv('غير محتسب');
     if (remaining <= 0 || paid >= total) return tv('مسدد');
     if (paid > 0) return tv('سداد جزئي');
     return tv('غير مسدد');
@@ -18306,8 +18300,8 @@ const I18N = {
         'sub.carrierDue': 'مستحق للناقل',
         'sub.commissionDue': 'عمولة غير مصروفة',
         'sub.list': 'سجل رحلات الباطن',
-        'sub.add': 'تسجيل حمولة باطن',
-        'sub.edit': 'تعديل حمولة باطن',
+        'sub.add': 'إضافة رحلة من الباطن',
+        'sub.edit': 'تعديل رحلة من الباطن',
         'sub.no': 'الرقم',
         'sub.clientCarrier': 'العميل والناقل',
         'sub.clientCol': 'العميل',
@@ -18356,7 +18350,7 @@ const I18N = {
         'sub.payAmount': 'المبلغ',
         'sub.payDate': 'التاريخ',
         'sub.collectClient': 'تحصيل العميل',
-        'sub.clientSettle': 'سداد العميل',
+        'sub.clientSettle': 'آلية السداد',
         'sub.settleLoad': 'حسب الحمولة',
         'sub.settleAgreement': 'اتفاقية سداد',
         'sub.settlePeriod': 'فترة السداد',
@@ -18369,12 +18363,12 @@ const I18N = {
         'sub.debtHint': 'سداد كامل مديونية العميل حسب الاتفاقية، ويُوزع على الحمولات الأقدم أولاً.',
         'sub.debtDue': 'كامل المديونية',
         'sub.noClientDebt': 'لا توجد مديونية اتفاقية لهذا العميل.',
-        'sub.settleUseDebt': 'سداد هذا العميل آجل. التحصيل يكون لكامل المديونية وليس للحمولة.',
+        'sub.settleUseDebt': '(سداد آجل - إجمالي المديونية)',
         'sub.needAgreementSql': 'حقول اتفاقية السداد غير موجودة. نفّذ ملف fleetop-subcontract-client-agreements.sql مرة واحدة ثم حدّث الصفحة.',
         'trip.settleHint': 'إذا كان السداد آجل لا يُحصَّل حسب الرحلة. التحصيل يكون كامل مديونية العميل بعد انتهاء فترة السداد.',
         'trip.debtHint': 'سداد كامل مديونية العميل الآجلة، ويُوزع على الرحلات المكتملة الأقدم أولاً.',
         'trip.noClientDebt': 'لا توجد مديونية آجلة مستحقة لهذا العميل.',
-        'trip.settleUseDebt': 'سداد هذا العميل آجل. التحصيل يكون لكامل المديونية وليس للرحلة.',
+        'trip.settleUseDebt': '(سداد آجل - إجمالي المديونية)',
         'trip.needSettleSql': 'حقول سداد العميل غير موجودة. نفّذ ملف fleetop-trip-client-settle.sql مرة واحدة ثم حدّث الصفحة.',
         'sub.payCarrier': 'سداد الناقل',
         'sub.payCommission': 'صرف العمولة',
@@ -18385,8 +18379,11 @@ const I18N = {
         'sub.missingTable': 'جدول رحلات الباطن غير موجود. نفّذ ملف fleetop-subcontract-trips.sql مرة واحدة في Supabase ثم أعد التحميل.',
         'sub.saveFailed': 'تعذر حفظ حمولة الباطن.',
         'sub.saved': 'تم حفظ حمولة الباطن.',
-        'sub.deleted': 'تم حذف حمولة الباطن.',
-        'sub.confirmDelete': 'حذف حمولة الباطن هذه؟',
+        'sub.deleted': 'تم إلغاء رحلة الباطن وبقيت ظاهرة في السجل.',
+        'sub.confirmDelete': 'هل أنت متأكد من رغبتك في إلغاء هذه الرحلة؟ ستبقى ظاهرة في السجل كملغاة ولن تدخل في الحسابات.',
+        'sub.cancelled': 'ملغاة',
+        'sub.cancelledLocked': 'هذه الرحلة ملغاة ولا يمكن تعديلها أو تحصيلها.',
+        'sub.cancelFailed': 'تعذر إلغاء رحلة الباطن.',
         'sub.empty': 'لا توجد حمولات باطن مطابقة.',
         'sub.clientBefore': 'العميل قبل الضريبة',
         'sub.carrierCost': 'تكلفة الناقل',
@@ -18944,6 +18941,10 @@ const I18N = {
         'log.trip.complete': 'إنهاء رحلة',
         'log.trip.settle': 'تحصيل متبقي رحلة',
         'log.trip.cancel': 'إلغاء رحلة',
+        'log.subcontract.create': 'إضافة رحلة من الباطن',
+        'log.subcontract.edit': 'تعديل رحلة من الباطن',
+        'log.subcontract.pay': 'تحصيل أو سداد رحلة من الباطن',
+        'log.subcontract.cancel': 'إلغاء رحلة من الباطن',
         'log.payout.create': 'صرف عمولة',
         'log.payout.edit': 'تعديل صرف عمولة',
         'log.payout.delete': 'حذف صرف عمولة',
@@ -19316,7 +19317,8 @@ const I18N = {
         'v.مسدد': 'مسدد',
         'v.سداد جزئي': 'سداد جزئي',
         'v.غير مسدد': 'غير مسدد',
-        'v.ساقط من الحساب': 'ساقط من الحساب',
+        'v.ساقط من الحساب': 'غير محتسب',
+        'v.غير محتسب': 'غير محتسب',
         'v.نقدي': 'نقدي',
         'v.آجل': 'آجل',
         'v.تحويل بنكي': 'تحويل بنكي',
@@ -19409,8 +19411,8 @@ const I18N = {
         'ui.chooseDriver': 'اختر السائق',
         'ui.chooseTruck': 'اختر الشاحنة',
         'ui.noFilterTrips': 'لا توجد رحلات تطابق خيارات الفلترة الحالية',
-        'ui.dropped': 'ساقط',
-        'ui.droppedComm': 'ساقطة',
+        'ui.dropped': 'غير محتسب',
+        'ui.droppedComm': 'غير محتسبة',
         'ui.total': 'الإجمالي',
         'ui.item': 'البند',
         'ui.value': 'القيمة',
@@ -19441,8 +19443,8 @@ const I18N = {
         'ui.settleRemain': 'تحصيل المتبقي',
         'ui.cancelledTrip': 'رحلة ملغاة',
         'ui.donePaid': 'منتهية ومسددة',
-        'ui.amountDropped': 'المبلغ: ساقط',
-        'ui.commDropped': 'العمولة: ساقطة',
+        'ui.amountDropped': 'المبلغ: غير محتسب',
+        'ui.commDropped': 'العمولة: غير محتسبة',
         'expiry.expired': 'منتهي/ة',
         'expiry.expiredSince': 'منتهي/ة منذ {n} يوم',
         'expiry.leftDays': 'متبقٍ {n} يوم',
@@ -19801,8 +19803,8 @@ const I18N = {
         'sub.carrierDue': 'Due to carrier',
         'sub.commissionDue': 'Unpaid commission',
         'sub.list': 'Subcontract trip log',
-        'sub.add': 'Record subcontract load',
-        'sub.edit': 'Edit subcontract load',
+        'sub.add': 'Add subcontract trip',
+        'sub.edit': 'Edit subcontract trip',
         'sub.no': 'No.',
         'sub.clientCarrier': 'Client and carrier',
         'sub.clientCol': 'Client',
@@ -19851,7 +19853,7 @@ const I18N = {
         'sub.payAmount': 'Amount',
         'sub.payDate': 'Date',
         'sub.collectClient': 'Collect from client',
-        'sub.clientSettle': 'Client settlement',
+        'sub.clientSettle': 'Settlement method',
         'sub.settleLoad': 'Per load',
         'sub.settleAgreement': 'Payment agreement',
         'sub.settlePeriod': 'Settlement period',
@@ -19864,12 +19866,12 @@ const I18N = {
         'sub.debtHint': 'Settle the client full agreement balance, applied to the oldest loads first.',
         'sub.debtDue': 'Full balance',
         'sub.noClientDebt': 'This client has no agreement balance.',
-        'sub.settleUseDebt': 'This client settlement is credit. Collect the full balance, not the load.',
+        'sub.settleUseDebt': '(Credit settlement - total balance)',
         'sub.needAgreementSql': 'Payment agreement fields are missing. Run fleetop-subcontract-client-agreements.sql once, then refresh.',
         'trip.settleHint': 'Credit settlement is not collected per trip. Collection is the client full balance after the settlement period.',
         'trip.debtHint': 'Settle the client full credit balance, applied to the oldest completed trips first.',
         'trip.noClientDebt': 'This client has no credit balance due.',
-        'trip.settleUseDebt': 'This client settlement is credit. Collect the full balance, not the trip.',
+        'trip.settleUseDebt': '(Credit settlement - total balance)',
         'trip.needSettleSql': 'Client settlement fields are missing. Run fleetop-trip-client-settle.sql once, then refresh.',
         'sub.payCarrier': 'Pay carrier',
         'sub.payCommission': 'Pay commission',
@@ -19880,8 +19882,11 @@ const I18N = {
         'sub.missingTable': 'The subcontract table is missing. Run fleetop-subcontract-trips.sql once in Supabase, then reload.',
         'sub.saveFailed': 'Could not save the subcontract load.',
         'sub.saved': 'Subcontract load saved.',
-        'sub.deleted': 'Subcontract load deleted.',
-        'sub.confirmDelete': 'Delete this subcontract load?',
+        'sub.deleted': 'Subcontract trip cancelled and kept in the log.',
+        'sub.confirmDelete': 'Are you sure you want to cancel this trip? It will stay in the log as cancelled and leave the accounts.',
+        'sub.cancelled': 'Cancelled',
+        'sub.cancelledLocked': 'This trip is cancelled and cannot be edited or collected.',
+        'sub.cancelFailed': 'Could not cancel the subcontract trip.',
         'sub.empty': 'No matching subcontract loads.',
         'sub.clientBefore': 'Client before VAT',
         'sub.carrierCost': 'Carrier cost',
@@ -20439,6 +20444,10 @@ const I18N = {
         'log.trip.complete': 'Complete trip',
         'log.trip.settle': 'Collect balance',
         'log.trip.cancel': 'Cancel trip',
+        'log.subcontract.create': 'Add subcontract trip',
+        'log.subcontract.edit': 'Edit subcontract trip',
+        'log.subcontract.pay': 'Collect or pay subcontract trip',
+        'log.subcontract.cancel': 'Cancel subcontract trip',
         'log.payout.create': 'Commission payout',
         'log.payout.edit': 'Edit commission payout',
         'log.payout.delete': 'Delete commission payout',
@@ -20817,7 +20826,8 @@ const I18N = {
         'v.مسدد': 'Paid',
         'v.سداد جزئي': 'Partial',
         'v.غير مسدد': 'Unpaid',
-        'v.ساقط من الحساب': 'Written off',
+        'v.ساقط من الحساب': 'Not counted',
+        'v.غير محتسب': 'Not counted',
         'v.نقدي': 'Cash',
         'v.آجل': 'Deferred',
         'v.تحويل بنكي': 'Bank transfer',
@@ -20902,8 +20912,8 @@ const I18N = {
         'ui.chooseDriver': 'Select driver',
         'ui.chooseTruck': 'Select truck',
         'ui.noFilterTrips': 'No trips match the current filters',
-        'ui.dropped': 'Written off',
-        'ui.droppedComm': 'Commission written off',
+        'ui.dropped': 'Not counted',
+        'ui.droppedComm': 'Commission not counted',
         'ui.total': 'Total',
         'ui.item': 'Item',
         'ui.value': 'Value',
@@ -20934,8 +20944,8 @@ const I18N = {
         'ui.settleRemain': 'Collect balance',
         'ui.cancelledTrip': 'Cancelled trip',
         'ui.donePaid': 'Completed and paid',
-        'ui.amountDropped': 'Amount: written off',
-        'ui.commDropped': 'Commission: written off',
+        'ui.amountDropped': 'Amount: not counted',
+        'ui.commDropped': 'Commission: not counted',
         'expiry.expired': 'Expired',
         'expiry.expiredSince': 'Expired {n} days ago',
         'expiry.leftDays': '{n} days left',
@@ -21641,7 +21651,33 @@ function vatBreakdownFrom(entered, mode) {
 }
 
 function subcontractActive(row) {
-    return String(row?.status || 'مسجلة').trim() !== 'ملغاة';
+    const status = String(row?.status || 'مسجلة').trim();
+    return status !== 'ملغاة' && status !== 'محذوفة';
+}
+
+const SUBCONTRACT_ACTIVITY_DEFS = [
+    ['sub_no', 'الرقم', 'No.'],
+    ['trip_date', 'التاريخ', 'Date', 'date'],
+    ['client_name', 'العميل', 'Client'],
+    ['from_city', 'من', 'From'],
+    ['to_city', 'إلى', 'To'],
+    ['client_total', 'مبلغ العميل', 'Client amount', 'money'],
+    ['client_paid_amount', 'محصل من العميل', 'Collected from client', 'money'],
+    ['carrier_name', 'الناقل', 'Carrier'],
+    ['carrier_total', 'مبلغ الناقل', 'Carrier amount', 'money'],
+    ['carrier_paid_amount', 'مسدد للناقل', 'Paid to carrier', 'money'],
+    ['net_share', 'حصة الشركة', 'Company share', 'money'],
+    ['broker_name', 'المندوب', 'Broker'],
+    ['commission_amount', 'العمولة', 'Commission', 'money'],
+    ['status', 'الحالة', 'Status']
+];
+
+function subcontractActivityNo(row) {
+    return row?.sub_no || (row?.id != null ? 'SUB-' + row.id : '');
+}
+
+function subcontractCancelledAlert() {
+    alert(t('sub.cancelledLocked'));
 }
 
 function subcontractClientMoney(row) {
@@ -21770,6 +21806,10 @@ function subcontractRowsInRange(rows, startDate, endDate) {
     return (rows || []).filter(row => subcontractActive(row) && tripInDateRange(row.trip_date, startDate, endDate));
 }
 
+function subcontractListRowsInRange(rows, startDate, endDate) {
+    return (rows || []).filter(row => tripInDateRange(row.trip_date, startDate, endDate));
+}
+
 function nextSubcontractNo(rows) {
     let max = 0;
     (rows || []).forEach(row => {
@@ -21875,7 +21915,12 @@ function currentAssignedBroker() {
     return null;
 }
 
+function canChooseSubcontractBroker() {
+    return isSupportMode() || isAdminUser() || isAccountantUser();
+}
+
 function loggedInBrokerName() {
+    if (canChooseSubcontractBroker()) return '';
     return String(currentAssignedBroker()?.name || '').trim();
 }
 
@@ -22206,6 +22251,10 @@ async function openSubcontractModal(id) {
         return;
     }
     const row = id ? subcontractCache.find(item => String(item.id) === String(id)) : null;
+    if (row && !subcontractActive(row)) {
+        subcontractCancelledAlert();
+        return;
+    }
     document.getElementById('subId').value = row ? row.id : '';
     document.getElementById('subDate').value = row ? dateOnly(row.trip_date) : todayDateInput();
     document.getElementById('subClient').value = row?.client_name || '';
@@ -22231,8 +22280,6 @@ async function openSubcontractModal(id) {
     document.getElementById('subNotes').value = row?.notes || '';
     document.querySelector(`input[name="subClientVat"][value="${row?.client_vat_mode === 'exclusive' ? 'exclusive' : 'inclusive'}"]`).checked = true;
     document.querySelector(`input[name="subCarrierVat"][value="${row?.carrier_vat_mode === 'exclusive' ? 'exclusive' : 'inclusive'}"]`).checked = true;
-    document.getElementById('subCarrierMethod').value = row?.carrier_pay_method || 'آجل';
-    document.getElementById('subCarrierDue').value = row ? dateOnly(row.carrier_due_date) : '';
     const settle = document.getElementById('subClientSettle');
     if (settle) settle.value = row?.client_settle === 'agreement' ? 'آجل' : 'نقدي';
     const settleDays = document.getElementById('subClientSettleDays');
@@ -22282,6 +22329,10 @@ async function saveSubcontractTrip(event) {
     if (!subIdPendingFile && !existingIdPath) { alert(t('sub.idCopyMissing')); return; }
     const brokerName = selectedSubcontractBrokerName();
     const existing = id ? subcontractCache.find(item => String(item.id) === String(id)) : null;
+    if (existing && !subcontractActive(existing)) {
+        subcontractCancelledAlert();
+        return;
+    }
     if (brokerName && !brokerIsAssigned(brokerName) && !(existing && String(existing.broker_name || '').trim() === brokerName)) {
         alert(t('sub.brokerNotAssigned'));
         return;
@@ -22315,8 +22366,8 @@ async function saveSubcontractTrip(event) {
         carrier_vat: math.carrier.vat,
         carrier_total: math.carrier.total,
         carrier_cost: math.carrierCost,
-        carrier_pay_method: document.getElementById('subCarrierMethod').value,
-        carrier_due_date: document.getElementById('subCarrierDue').value || null,
+        carrier_pay_method: existing?.carrier_pay_method || (math.carrier.mode === 'exclusive' ? 'نقدي' : 'آجل'),
+        carrier_due_date: existing ? (dateOnly(existing.carrier_due_date) || null) : (math.carrier.mode === 'exclusive' ? tripDate : shiftIsoDate(tripDate, 7)),
         broker_name: brokerName,
         commission_rate: existing && String(existing.broker_name || '').trim() === brokerName ? Math.max(0, Number(existing.commission_rate) || 0) : math.rate,
         commission_amount: existing && String(existing.broker_name || '').trim() === brokerName && subcontractLoadMoneyUnchanged(existing) ? roundMoney(existing.commission_amount) : math.commission,
@@ -22347,6 +22398,11 @@ async function saveSubcontractTrip(event) {
             try { await client.storage.from(SUB_ID_BUCKET).remove([existing.driver_id_path]); } catch (removeErr) { console.warn(removeErr); }
         }
         if (!data || !data.length) throw new Error(t('sub.notReturned'));
+        if (existing) {
+            logActivity('subcontract.edit', 'رحلة من الباطن', subcontractActivityNo(data[0]), buildFieldsDiff(existing, data[0], SUBCONTRACT_ACTIVITY_DEFS));
+        } else {
+            logActivity('subcontract.create', 'رحلة من الباطن', subcontractActivityNo(data[0]), buildFieldsSnapshot(data[0], SUBCONTRACT_ACTIVITY_DEFS, 'create'));
+        }
         const savedDate = dateOnly(data[0].trip_date);
         const startEl = document.getElementById('subStartDate');
         const endEl = document.getElementById('subEndDate');
@@ -22370,6 +22426,10 @@ function canPaySubcontractCommission(user = currentLoggedInUser) {
 
 function openSubcontractPayModal(id, kind) {
     const rowGuard = subcontractCache.find(item => String(item.id) === String(id));
+    if (rowGuard && !subcontractActive(rowGuard)) {
+        subcontractCancelledAlert();
+        return;
+    }
     if (kind === 'client' && subcontractClientAgreement(rowGuard)) {
         alert(t('sub.settleUseDebt'));
         return;
@@ -22385,14 +22445,36 @@ function openSubcontractPayModal(id, kind) {
     document.getElementById('subPayKind').value = kind;
     const titles = { client: t('sub.collectClient'), carrier: t('sub.payCarrier'), commission: t('sub.payCommission') };
     document.getElementById('subPayTitle').textContent = titles[kind] || '';
-    const amount = kind === 'client' ? row.client_paid_amount : (kind === 'carrier' ? row.carrier_paid_amount : row.commission_paid);
+    const remaining = subcontractPayRemaining(row, kind);
     const date = kind === 'client' ? row.client_paid_date : (kind === 'carrier' ? row.carrier_paid_date : row.commission_paid_date);
     const method = kind === 'client' ? row.client_pay_method : row.carrier_pay_method;
-    document.getElementById('subPayAmount').value = roundMoney(amount || 0);
+    const remainingInput = document.getElementById('subPayRemainingNow');
+    if (remainingInput) {
+        remainingInput.value = remaining.toFixed(2);
+        remainingInput.dataset.due = String(remaining);
+    }
+    document.getElementById('subPayAmount').value = remaining > 0.009 ? remaining.toFixed(2) : '';
     document.getElementById('subPayDate').value = dateOnly(date) || todayDateInput();
     document.getElementById('subPayMethod').value = method || 'نقدي';
     document.getElementById('subPayMethodWrap').classList.toggle('hidden', kind === 'commission');
+    syncSubcontractPayRemaining();
     document.getElementById('subcontractPayModal')?.classList.remove('hidden');
+}
+
+function subcontractPayRemaining(row, kind) {
+    if (kind === 'client') return subcontractClientMoney(row).remaining;
+    if (kind === 'carrier') return subcontractCarrierRemaining(row);
+    return roundMoney(Math.max(0, subcontractCommissionEarned(row) - roundMoney(row?.commission_paid || 0)));
+}
+
+function syncSubcontractPayRemaining() {
+    const due = roundMoney(document.getElementById('subPayRemainingNow')?.dataset.due || 0);
+    const pay = roundMoney(document.getElementById('subPayAmount')?.value || 0);
+    const left = roundMoney(Math.max(0, due - pay));
+    const partial = pay + 0.009 < due;
+    document.getElementById('subPayLeftWrap')?.classList.toggle('hidden', !partial);
+    const leftInput = document.getElementById('subPayLeft');
+    if (leftInput) leftInput.value = left.toFixed(2);
 }
 
 function closeSubcontractPayModal() {
@@ -22411,6 +22493,10 @@ async function saveSubcontractPayment(event) {
     const kind = document.getElementById('subPayKind')?.value;
     const row = subcontractCache.find(item => String(item.id) === String(id));
     if (!row) return;
+    if (!subcontractActive(row)) {
+        subcontractCancelledAlert();
+        return;
+    }
     if (kind === 'client' && subcontractClientAgreement(row)) {
         alert(t('sub.settleUseDebt'));
         return;
@@ -22419,27 +22505,40 @@ async function saveSubcontractPayment(event) {
     const payDate = document.getElementById('subPayDate')?.value || '';
     const lock = fiscalLockMessage(row.trip_date, payDate);
     if (lock) { alert(lock); return; }
-    const cap = kind === 'client' ? roundMoney(row.client_total) : (kind === 'carrier' ? roundMoney(row.carrier_total) : subcontractCommissionEarned(row));
-    if (amount < 0 || amount - cap > 0.009) {
+    const remaining = subcontractPayRemaining(row, kind);
+    if (amount <= 0.009) {
+        alert(currentLang === 'en' ? 'Enter the amount being paid.' : 'يجب تسجيل مبلغ السداد');
+        return;
+    }
+    if (amount - remaining > 0.009) {
         alert(currentLang === 'en' ? 'The amount is higher than the due balance.' : 'المبلغ أكبر من المستحق.');
         return;
     }
     const payload = {};
     if (kind === 'client') {
-        payload.client_paid_amount = amount;
-        payload.client_paid_date = amount > 0.009 ? payDate : null;
+        payload.client_paid_amount = roundMoney(subcontractClientMoney(row).paid + amount);
+        payload.client_paid_date = payDate;
         payload.client_pay_method = document.getElementById('subPayMethod').value;
     } else if (kind === 'carrier') {
-        payload.carrier_paid_amount = amount;
-        payload.carrier_paid_date = amount > 0.009 ? payDate : null;
+        const carrierPaid = Math.min(roundMoney(row.carrier_total), roundMoney(row.carrier_paid_amount || 0));
+        payload.carrier_paid_amount = roundMoney(carrierPaid + amount);
+        payload.carrier_paid_date = payDate;
         payload.carrier_pay_method = document.getElementById('subPayMethod').value;
     } else {
-        payload.commission_paid = amount;
-        payload.commission_paid_date = amount > 0.009 ? payDate : null;
+        payload.commission_paid = roundMoney(roundMoney(row.commission_paid || 0) + amount);
+        payload.commission_paid_date = payDate;
     }
     try {
         const { error } = await client.from('subcontract_trips').update(payload).eq('id', id);
         if (error) throw error;
+        logActivity(
+            'subcontract.pay',
+            'رحلة من الباطن',
+            subcontractActivityNo(row),
+            buildFieldsDiff(row, { ...row, ...payload }, SUBCONTRACT_ACTIVITY_DEFS, [
+                formatActivityDiffLine(currentLang === 'en' ? 'Payment' : 'السداد', '—', `${kind} · ${formatMoney(amount)}`)
+            ])
+        );
         closeSubcontractPayModal();
         await loadSubcontractPage();
         if (!document.getElementById('brokerCommissionSection')?.classList.contains('hidden') && typeof generateBrokerCommissionReport === 'function') {
@@ -22569,6 +22668,12 @@ async function saveSubcontractDebt(event) {
             if (error) throw error;
             left = roundMoney(left - take);
         }
+        logActivity(
+            'subcontract.pay',
+            'رحلة من الباطن',
+            clientName,
+            `${currentLang === 'en' ? 'Debt collection' : 'تحصيل المديونية'} · ${formatMoney(amount)} · ${method}`
+        );
         closeSubcontractDebtModal();
         await loadSubcontractPage();
         if (!document.getElementById('brokerCommissionSection')?.classList.contains('hidden') && typeof generateBrokerCommissionReport === 'function') {
@@ -22589,18 +22694,27 @@ async function deleteSubcontractTrip(id) {
         return;
     }
     const row = subcontractCache.find(item => String(item.id) === String(id));
+    if (!row) return;
+    if (!subcontractActive(row)) {
+        subcontractCancelledAlert();
+        return;
+    }
     const lock = fiscalLockMessage(row?.trip_date);
     if (lock) { alert(lock); return; }
     if (!confirm(t('sub.confirmDelete'))) return;
-    const { error } = await client.from('subcontract_trips').delete().eq('id', id);
+    const { error } = await client.from('subcontract_trips').update({ status: 'ملغاة' }).eq('id', id);
     if (error) {
-        alert(subcontractMissingError(error) ? t('sub.missingTable') : t('sub.saveFailed'));
+        alert(subcontractMissingError(error) ? t('sub.missingTable') : t('sub.cancelFailed'));
         return;
     }
-    if (row?.driver_id_path) {
-        try { await client.storage.from(SUB_ID_BUCKET).remove([row.driver_id_path]); } catch (removeErr) { console.warn(removeErr); }
-    }
+    logActivity(
+        'subcontract.cancel',
+        'رحلة من الباطن',
+        subcontractActivityNo(row),
+        buildFieldsSnapshot(row, SUBCONTRACT_ACTIVITY_DEFS, 'delete') + '\n' + formatActivityDiffLine(currentLang === 'en' ? 'Status' : 'الحالة', row.status || 'مسجلة', 'ملغاة')
+    );
     await loadSubcontractPage();
+    alert(t('sub.deleted'));
 }
 
 function subcontractFilterNames(key) {
@@ -22619,9 +22733,10 @@ function filteredSubcontractRows() {
     const clientQ = String(document.getElementById('subClientFilter')?.value || '').trim();
     const carrierQ = String(document.getElementById('subCarrierFilter')?.value || '').trim();
     const pay = document.getElementById('subPayFilter')?.value || '';
-    return subcontractRowsInRange(subcontractCache, startDate, endDate).filter(row => {
+    return subcontractListRowsInRange(subcontractCache, startDate, endDate).filter(row => {
         if (clientQ && String(row.client_name || '').trim() !== clientQ) return false;
         if (carrierQ && String(row.carrier_name || '').trim() !== carrierQ) return false;
+        if (!subcontractActive(row)) return !pay;
         if (pay && subcontractPayCode(row) !== pay) return false;
         return true;
     }).sort((a, b) => subcontractTripNoValue(b) - subcontractTripNoValue(a) || (Number(b.id) || 0) - (Number(a.id) || 0));
@@ -22631,9 +22746,10 @@ function renderSubcontractPage() {
     fillSubcontractNameFilters();
     const tbody = document.getElementById('subcontractTable');
     const rows = filteredSubcontractRows();
-    const net = summarizeSubcontractNet(rows);
-    const clientDue = rows.reduce((sum, row) => roundMoney(sum + subcontractClientMoney(row).remaining), 0);
-    const carrierDue = rows.reduce((sum, row) => roundMoney(sum + subcontractCarrierRemaining(row)), 0);
+    const activeRows = rows.filter(subcontractActive);
+    const net = summarizeSubcontractNet(activeRows);
+    const clientDue = activeRows.reduce((sum, row) => roundMoney(sum + subcontractClientMoney(row).remaining), 0);
+    const carrierDue = activeRows.reduce((sum, row) => roundMoney(sum + subcontractCarrierRemaining(row)), 0);
     const setHtml = (id, value) => { const el = document.getElementById(id); if (el) el.innerHTML = value; };
     setHtml('subKpiNet', formatSAR(net.total));
     setHtml('subKpiCollected', formatSAR(net.collected));
@@ -22661,22 +22777,27 @@ function renderSubcontractPage() {
         const dueTone = left => left > 0.009 ? 'text-rose-600' : 'text-emerald-600';
         const netParts = subcontractNetParts(row);
         const route = [row.from_city, row.to_city].filter(Boolean).join(' → ') || '—';
+        const cancelled = !subcontractActive(row);
         const actions = [];
         if (row.driver_id_path) {
             actions.push(`<button type="button" onclick="viewSubcontractId(${row.id})" class="text-slate-700 font-bold">${escapeHtml(t('sub.idCopyView'))}</button>`);
         }
-        if (hasPerm('subcontract', 'edit')) {
-            if (!subcontractClientAgreement(row)) {
-                actions.push(`<button type="button" onclick="openSubcontractPayModal(${row.id}, 'client')" class="text-emerald-700 font-bold">${escapeHtml(t('sub.collectClient'))}</button>`);
+        if (cancelled) {
+            actions.push(`<span class="text-rose-600 font-bold">${escapeHtml(t('ui.cancelledTrip'))}</span>`);
+        } else {
+            if (hasPerm('subcontract', 'edit')) {
+                if (!subcontractClientAgreement(row)) {
+                    actions.push(`<button type="button" onclick="openSubcontractPayModal(${row.id}, 'client')" class="text-emerald-700 font-bold">${escapeHtml(t('sub.collectClient'))}</button>`);
+                }
+                actions.push(`<button type="button" onclick="openSubcontractPayModal(${row.id}, 'carrier')" class="text-amber-700 font-bold">${escapeHtml(t('sub.payCarrier'))}</button>`);
+                actions.push(`<button type="button" onclick="openSubcontractModal(${row.id})" class="text-sky-700 font-bold">${escapeHtml(t('ui.edit') || 'تعديل')}</button>`);
             }
-            actions.push(`<button type="button" onclick="openSubcontractPayModal(${row.id}, 'carrier')" class="text-amber-700 font-bold">${escapeHtml(t('sub.payCarrier'))}</button>`);
-            actions.push(`<button type="button" onclick="openSubcontractModal(${row.id})" class="text-sky-700 font-bold">${escapeHtml(t('ui.edit') || 'تعديل')}</button>`);
+            if (hasPerm('subcontract', 'delete')) {
+                actions.push(`<button type="button" onclick="deleteSubcontractTrip(${row.id})" class="text-rose-700 font-bold">${escapeHtml(t('ui.cancelTrip'))}</button>`);
+            }
         }
-        if (hasPerm('subcontract', 'delete')) {
-            actions.push(`<button type="button" onclick="deleteSubcontractTrip(${row.id})" class="text-rose-700 font-bold">${escapeHtml(t('perm.act.delete'))}</button>`);
-        }
-        return `<tr class="hover:bg-slate-50 align-top">
-            <td class="p-3 font-black text-amber-600 font-mono">${escapeHtml(row.sub_no || row.id)}<div class="text-[10px] text-slate-500 font-mono">${escapeHtml(dateOnly(row.trip_date))}</div></td>
+        return `<tr class="hover:bg-slate-50 align-top ${cancelled ? 'bg-rose-50/60' : ''}">
+            <td class="p-3 font-black text-amber-600 font-mono">${escapeHtml(row.sub_no || row.id)}<div class="text-[10px] text-slate-500 font-mono">${escapeHtml(dateOnly(row.trip_date))}</div>${cancelled ? `<div class="mt-1"><span class="bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full text-[10px] font-bold">${escapeHtml(tv('ملغاة'))}</span></div>` : ''}</td>
             <td class="p-3"><table class="sub-info-grid text-[11px] leading-5"><tbody>
                 <tr><td class="text-slate-500">${escapeHtml(t('th.clientName'))}</td><td class="font-bold text-slate-900">${escapeHtml(row.client_name || '—')}</td></tr>
                 <tr><td class="text-slate-500">${escapeHtml(t('th.destination'))}</td><td class="text-slate-600">${escapeHtml(route)}</td></tr>
@@ -24789,7 +24910,7 @@ function renderTripsTable(trips) {
             const remaining = parseFloat(tr.remaining_amount || 0);
 
             if (isCancelledTrip(tr)) {
-                paymentBadge = `<span class="bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full text-[10px] font-bold">${tv('ساقط من الحساب')}</span>`;
+                paymentBadge = `<span class="bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full text-[10px] font-bold">${tv('غير محتسب')}</span>`;
             } else if (remaining <= 0 || paid >= total) {
                 paymentBadge = `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] font-bold">${tv('مسدد')}</span>`;
             } else if (paid > 0) {
@@ -25504,7 +25625,7 @@ function buildTripEditDiff(before, after, extraLines) {
         paid_amount: currentLang === 'en' ? 'Paid' : 'المدفوع',
         remaining_amount: currentLang === 'en' ? 'Remaining' : 'المتبقي',
         payment_status: currentLang === 'en' ? 'Payment status' : 'حالة السداد',
-        client_settle: currentLang === 'en' ? 'Client settlement' : 'سداد العميل',
+        client_settle: currentLang === 'en' ? 'Settlement method' : 'آلية السداد',
         client_settle_days: currentLang === 'en' ? 'Settlement period' : 'فترة السداد',
         payment_method: currentLang === 'en' ? 'Payment method' : 'طريقة الدفع',
         collection_date: currentLang === 'en' ? 'Collection date' : 'تاريخ التحصيل',
