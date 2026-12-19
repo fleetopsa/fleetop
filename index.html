@@ -350,6 +350,7 @@
         @media (min-width: 640px) {
             .recv-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
             .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .kpi-strip.kpi-strip-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .kpi-strip-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (min-width: 1024px) {
@@ -1393,6 +1394,25 @@
                 grid-column: auto !important;
             }
         }
+        #dashboardSection .dash-active-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: stretch;
+            gap: 1rem;
+            min-width: 0;
+        }
+        #dashboardSection .dash-active-row > .dash-active-card {
+            min-width: 0;
+            height: 100%;
+        }
+        #dashboardSection .dash-active-row table {
+            min-width: 0;
+        }
+        @media (min-width: 1024px) {
+            #dashboardSection .dash-active-row.dash-active-row-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
         .riyal-symbol {
             height: 0.9em;
             width: auto;
@@ -2055,10 +2075,14 @@
                 </div>
                 </div>
 
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col flex-grow">
-                    <h4 class="font-bold text-slate-900 text-sm mb-4 flex items-center border-b border-slate-100 pb-3">
-                        <i class="fa-solid fa-bolt text-amber-500 ml-2"></i> <span data-i18n="ui.activeTripsField">الرحلات الجارية حالياً في الميدان</span>
-                    </h4>
+                <div id="dashActiveTripsRow" class="dash-active-row">
+                <div id="dashDirectActiveCard" class="dash-active-card bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                    <div class="mb-4 border-b border-slate-100 pb-3 flex items-start justify-between gap-3">
+                        <h4 class="font-bold text-slate-900 text-sm flex items-center">
+                            <i class="fa-solid fa-bolt text-amber-500 ml-2"></i> <span data-i18n="ui.activeTripsField">الرحلات الجارية حالياً في الميدان</span>
+                        </h4>
+                        <span id="dashDirectActiveCount" class="shrink-0 bg-amber-50 text-amber-800 border border-amber-100 px-2.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+                    </div>
                     <div class="overflow-x-auto flex-grow">
                         <table class="w-full text-right text-xs text-slate-700">
                             <thead class="bg-slate-100 text-slate-700">
@@ -2075,6 +2099,42 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+
+                <div id="dashSubcontractActiveCard" class="dash-active-card hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                    <div class="mb-4 border-b border-slate-100 pb-3 flex items-start justify-between gap-3">
+                        <h4 class="font-bold text-slate-900 text-sm flex items-center">
+                            <i class="fa-solid fa-handshake text-amber-500 ml-2"></i> <span data-i18n="dash.subActiveTitle">رحلات الباطن الجارية</span>
+                        </h4>
+                        <span id="dashSubcontractActiveCount" class="shrink-0 bg-amber-50 text-amber-800 border border-amber-100 px-2.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                        <div class="recv-kpi recv-kpi-uncollected">
+                            <div class="recv-kpi-label" data-i18n="sub.clientDue">مستحق على العميل</div>
+                            <div id="dashSubcontractActiveClientDue" class="recv-kpi-value text-rose-600">0.00</div>
+                        </div>
+                        <div class="recv-kpi recv-kpi-remaining">
+                            <div class="recv-kpi-label" data-i18n="sub.carrierDue">مستحق للناقل</div>
+                            <div id="dashSubcontractActiveCarrierDue" class="recv-kpi-value text-rose-600">0.00</div>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs text-slate-700">
+                            <thead class="bg-slate-100 text-slate-700">
+                                <tr>
+                                    <th class="p-3.5 rounded-r-xl" data-i18n="sub.no">الرقم</th>
+                                    <th class="p-3.5" data-i18n="th.clientDest">العميل والوجهة</th>
+                                    <th class="p-3.5" data-i18n="dash.subCarrierDriver">الناقل والسائق</th>
+                                    <th class="p-3.5" data-i18n="sub.clientDue">مستحق على العميل</th>
+                                    <th class="p-3.5 rounded-l-xl" data-i18n="sub.carrierDue">مستحق للناقل</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashSubcontractActiveTable" class="divide-y divide-slate-100">
+                                <tr><td colspan="5" class="text-center p-6 text-slate-400" data-i18n="ui.loading">جاري التحميل...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
                 </div>
             </main>
 <main id="analyticsSection" class="hidden px-3 sm:px-6 md:px-8 pt-3 pb-6 md:pb-8 flex flex-col flex-grow overflow-y-auto space-y-3 min-w-0">
@@ -2307,11 +2367,11 @@
 </main>
 <main id="subcontractSection" class="hidden px-3 sm:px-6 md:px-8 pt-3 pb-6 md:pb-8 flex flex-col flex-grow overflow-y-auto min-w-0">
     <div class="print-summary kpi-strip mb-3">
-        <div class="recv-kpi">
+        <div id="subKpiNetCard" class="recv-kpi">
             <div class="recv-kpi-label" data-i18n="sub.netShare">حصة الشركة</div>
             <div id="subKpiNet" class="recv-kpi-value">0.00</div>
         </div>
-        <div class="recv-kpi recv-kpi-collected">
+        <div id="subKpiCollectedCard" class="recv-kpi recv-kpi-collected">
             <div class="recv-kpi-label" data-i18n="sub.netCollected">المحصل من حصة الشركة</div>
             <div id="subKpiCollected" class="recv-kpi-value">0.00</div>
         </div>
@@ -2539,11 +2599,32 @@
                 </div>
                 <div id="subPayMethodWrap">
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.payMethod">طريقة السداد</label>
-                    <select id="subPayMethod" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                    <select id="subPayMethod" onchange="syncSubcontractPayBank()" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                         <option value="نقدي" data-i18n="ui.cash">نقدي</option>
                         <option value="آجل" data-i18n="ui.credit">آجل</option>
                         <option value="تحويل بنكي" data-i18n="ui.bankTransfer">تحويل بنكي</option>
                     </select>
+                </div>
+                <div id="subPayBankWrap" class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.bank">البنك</label>
+                    <select id="subPayBankName" onchange="syncSubcontractPayBank()" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
+                        <option value="" data-i18n="ui.chooseBank">اختر البنك</option>
+                        <option value="الراجحي" data-i18n="v.الراجحي">الراجحي</option>
+                        <option value="الأهلي" data-i18n="v.الأهلي">الأهلي</option>
+                        <option value="الرياض" data-i18n="v.الرياض">الرياض</option>
+                        <option value="الإنماء" data-i18n="v.الإنماء">الإنماء</option>
+                        <option value="البلاد" data-i18n="v.البلاد">البلاد</option>
+                        <option value="العربي" data-i18n="v.العربي">العربي</option>
+                        <option value="ساب" data-i18n="v.ساب">ساب</option>
+                        <option value="الفرنسي" data-i18n="v.الفرنسي">الفرنسي</option>
+                        <option value="الجزيرة" data-i18n="v.الجزيرة">الجزيرة</option>
+                        <option value="الاستثمار" data-i18n="v.الاستثمار">الاستثمار</option>
+                        <option value="__other__" data-i18n="ui.otherBank">بنك آخر</option>
+                    </select>
+                </div>
+                <div id="subPayBankOtherWrap" class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.bankName">اسم البنك</label>
+                    <input type="text" id="subPayBankOther" maxlength="40" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500" data-i18n-placeholder="ui.bankNamePh" placeholder="اكتب اسم البنك">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.payDate">التاريخ</label>
@@ -4144,7 +4225,7 @@
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="ui.toDate">إلى تاريخ</label>
                     <input type="date" id="brokerCommEndDate" onchange="generateBrokerCommissionReport()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500">
                 </div>
-                <div>
+                <div id="brokerCommFilterWrap">
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.broker">المندوب</label>
                     <select id="brokerCommFilter" onchange="generateBrokerCommissionReport()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"></select>
                 </div>
@@ -4179,7 +4260,7 @@
                 <div id="brokerCommCount" class="recv-kpi-value">0</div>
             </div>
         </div>
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <div id="brokerCommSummaryCard" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
             <h3 class="font-bold text-slate-900 text-sm mb-3" data-i18n="sub.brokerSummary">ملخص المناديب</h3>
             <div class="overflow-x-auto">
                 <table class="w-full text-right text-xs text-slate-700">
@@ -6428,6 +6509,7 @@ const PERM_MODULES = [
     { id: 'charts', actions: ['view'] },
     { id: 'facility', actions: ['view', 'create', 'edit', 'delete'] },
     { id: 'vehicles', actions: ['view', 'create', 'edit', 'delete'] },
+    { id: 'trailers', actions: ['view', 'create', 'edit', 'delete'] },
     { id: 'staff', actions: ['view', 'create', 'edit', 'delete'] },
     { id: 'trips', actions: ['view', 'create', 'edit', 'delete', 'print'] },
     { id: 'subcontract', actions: ['view', 'create', 'edit', 'delete', 'print'] },
@@ -6501,6 +6583,7 @@ function roleDefaultPermissions(role) {
     if (r === 'accountant' || r === 'محاسب') {
         Object.assign(base.facility, { view: true, create: true, edit: true, delete: false });
         Object.assign(base.vehicles, { view: true, create: false, edit: true, delete: false });
+        Object.assign(base.trailers, { view: true, create: false, edit: true, delete: false });
         Object.assign(base.staff, { view: true, create: false, edit: true, delete: false });
         Object.assign(base.trips, { view: true, create: true, edit: true, delete: false, print: true });
         Object.assign(base.subcontract, { view: true, create: true, edit: true, delete: false, print: true });
@@ -6515,6 +6598,7 @@ function roleDefaultPermissions(role) {
         return base;
     }
     Object.assign(base.vehicles, { view: true, create: true, edit: false, delete: false });
+    Object.assign(base.trailers, { view: true, create: true, edit: false, delete: false });
     Object.assign(base.staff, { view: true, create: true, edit: false, delete: false });
     Object.assign(base.trips, { view: true, create: true, edit: true, delete: false, print: true });
     Object.assign(base.subcontract, { view: true, create: true, edit: true, delete: false, print: true });
@@ -6536,6 +6620,10 @@ function ensureAccountantDocumentEdit(perms, user = currentLoggedInUser) {
         perms.vehicles.view = true;
         perms.vehicles.edit = true;
     }
+    if (perms.trailers) {
+        perms.trailers.view = true;
+        perms.trailers.edit = true;
+    }
     if (perms.facility) {
         perms.facility.view = true;
         perms.facility.edit = true;
@@ -6554,7 +6642,7 @@ function resolveUserPermissions(user = currentLoggedInUser) {
     } else {
         perms = parsePermissions(user.permissions) || roleDefaultPermissions(user.role);
     }
-    return inheritBrokerCommissionPermissions(inheritSubcontractPermissions(ensureAccountantDocumentEdit(perms, user), user.permissions), user.permissions);
+    return inheritBrokerCommissionPermissions(inheritDashboardPermissions(inheritTrailerPermissions(inheritSubcontractPermissions(ensureAccountantDocumentEdit(perms, user), user.permissions), user.permissions), user.permissions), user.permissions);
 }
 
 function permissionRawObject(raw) {
@@ -6573,6 +6661,29 @@ function inheritBrokerCommissionPermissions(perms, raw) {
         view: finance,
         edit: finance && canPay,
         print: finance && !!(perms.reports_finance && perms.reports_finance.print)
+    };
+    return perms;
+}
+
+function inheritDashboardPermissions(perms, raw) {
+    if (!perms) return perms;
+    const parsed = permissionRawObject(raw);
+    if (parsed && parsed.dashboard) return perms;
+    if (!perms.dashboard) perms.dashboard = {};
+    perms.dashboard.view = true;
+    return perms;
+}
+
+function inheritTrailerPermissions(perms, raw) {
+    if (!perms) return perms;
+    const parsed = permissionRawObject(raw);
+    if (parsed && parsed.trailers) return perms;
+    const vehicles = perms.vehicles || {};
+    perms.trailers = {
+        view: !!vehicles.view,
+        create: !!vehicles.create,
+        edit: !!vehicles.edit,
+        delete: !!vehicles.delete
     };
     return perms;
 }
@@ -6651,18 +6762,44 @@ function syncFleetFormAccess(user = currentLoggedInUser) {
     const truckAdd = document.getElementById('truckAddBtn');
     if (truckAdd) truckAdd.classList.toggle('hidden', !hasPerm('vehicles', 'create', user));
     const trailerAdd = document.getElementById('trailerAddBtn');
-    if (trailerAdd) trailerAdd.classList.toggle('hidden', !hasPerm('vehicles', 'create', user));
+    if (trailerAdd) trailerAdd.classList.toggle('hidden', !hasPerm('trailers', 'create', user));
     const staffAdd = document.getElementById('staffAddBtn');
     if (staffAdd) staffAdd.classList.toggle('hidden', !hasPerm('staff', 'create', user));
 }
 
+function homeTabForUser(user = currentLoggedInUser) {
+    if (hasPerm('dashboard', 'view', user)) return 'dashboard';
+    if (hasPerm('subcontract', 'view', user)) return 'subcontract';
+    if (hasPerm('trips', 'view', user)) return 'trips';
+    if (hasPerm('charts', 'view', user)) return 'charts';
+    if (hasPerm('maintenance', 'view', user)) return 'maintenance';
+    if (hasPerm('fuel', 'view', user)) return 'fuel';
+    if (hasPerm('vehicles', 'view', user)) return 'trucks';
+    if (hasPerm('trailers', 'view', user)) return 'trailers';
+    if (hasPerm('staff', 'view', user)) return 'employees';
+    if (hasPerm('facility', 'view', user)) return 'facility';
+    if (hasPerm('broker_commissions', 'view', user)) return 'brokerCommissionSection';
+    if (canOpenReportsHub(user)) return 'reportsHub';
+    if (hasPerm('users', 'view', user)) return 'users';
+    if (canOpenSystemHub(user)) return 'systemHub';
+    return '';
+}
+
 function applyRoleBasedNav(user = currentLoggedInUser) {
+    const dashboardBtn = document.getElementById('tabDashboardBtn');
+    if (dashboardBtn) dashboardBtn.classList.toggle('hidden', !hasPerm('dashboard', 'view', user));
     const facilityDocsBtn = document.getElementById('tabFacilityDocsBtn');
     if (facilityDocsBtn) facilityDocsBtn.classList.toggle('hidden', !hasPerm('facility', 'view', user));
     const vehiclesBtn = document.getElementById('tabVehiclesBtn');
     if (vehiclesBtn) vehiclesBtn.classList.toggle('hidden', !hasPerm('vehicles', 'view', user));
+    const trailersBtn = document.getElementById('tabTrailersBtn');
+    if (trailersBtn) trailersBtn.classList.toggle('hidden', !hasPerm('trailers', 'view', user));
     const staffBtn = document.getElementById('tabStaffBtn');
     if (staffBtn) staffBtn.classList.toggle('hidden', !hasPerm('staff', 'view', user));
+    const facilityMenu = document.getElementById('tabFacilityBtn');
+    const showFacility = hasPerm('facility', 'view', user) || hasPerm('vehicles', 'view', user) || hasPerm('trailers', 'view', user) || hasPerm('staff', 'view', user);
+    if (facilityMenu) facilityMenu.classList.toggle('hidden', !showFacility);
+    if (!showFacility) document.getElementById('facilitySubMenu')?.classList.add('hidden');
     const tripsBtn = document.getElementById('tabTripsBtn');
     if (tripsBtn) tripsBtn.classList.toggle('hidden', !hasPerm('trips', 'view', user));
     const subcontractBtn = document.getElementById('tabSubcontractBtn');
@@ -6779,6 +6916,10 @@ function showPermissionsForUser(usr) {
         permissionsDraft = clonePermissions(parsePermissions(usr.permissions));
     }
     permissionsDraft = ensureAccountantDocumentEdit(permissionsDraft, usr);
+    if (!isAdminTarget) {
+        permissionsDraft = inheritTrailerPermissions(permissionsDraft, usr.permissions);
+        permissionsDraft = inheritDashboardPermissions(permissionsDraft, usr.permissions);
+    }
     renderPermissionsMatrixBody(isAdminTarget);
 }
 
@@ -6933,6 +7074,10 @@ async function savePermissionsDraft() {
         if (currentLoggedInUser && Number(currentLoggedInUser.id) === Number(id)) {
             currentLoggedInUser.permissions = payload;
             applyRoleBasedNav(currentLoggedInUser);
+            if ((currentNavTab === 'dashboard' || currentNavTab === 'dashboardSection') && !hasPerm('dashboard', 'view')) {
+                const home = homeTabForUser();
+                if (home) switchTab(home);
+            }
         }
         {
             const prevPerms = normalizePermissions(usr.permissions);
@@ -6977,7 +7122,10 @@ function closePermissionsScreen() {
         pageBox.indeterminate = false;
     }
     if (hasPerm('users', 'view')) switchTab('users');
-    else switchTab('dashboard');
+    else {
+        const home = homeTabForUser();
+        if (home) switchTab(home);
+    }
 }
 
 function updateSidebarIdentity(user = currentLoggedInUser) {
@@ -13349,6 +13497,51 @@ async function initReportFilters() {
             paintDashboardExpiryAlerts();
         }
 
+        function subcontractTripOngoing(row) {
+            if (!subcontractActive(row)) return false;
+            return subcontractClientMoney(row).remaining > 0.009 || subcontractCarrierRemaining(row) > 0.009;
+        }
+
+        function renderDashboardSubcontractActive(rows) {
+            const card = document.getElementById('dashSubcontractActiveCard');
+            const table = document.getElementById('dashSubcontractActiveTable');
+            const canView = hasPerm('subcontract', 'view');
+            if (card) card.classList.toggle('hidden', !canView);
+            document.getElementById('dashActiveTripsRow')?.classList.toggle('dash-active-row-2', canView);
+            if (!canView || !table) return;
+            const openRows = (rows || []).filter(subcontractTripOngoing)
+                .sort((a, b) => subcontractTripNoValue(b) - subcontractTripNoValue(a) || (Number(b.id) || 0) - (Number(a.id) || 0));
+            const clientDue = openRows.reduce((sum, row) => roundMoney(sum + subcontractClientMoney(row).remaining), 0);
+            const carrierDue = openRows.reduce((sum, row) => roundMoney(sum + subcontractCarrierRemaining(row)), 0);
+            const setText = (id, value) => { const el = document.getElementById(id); if (el) el.innerText = value; };
+            const setHtml = (id, value) => { const el = document.getElementById(id); if (el) el.innerHTML = value; };
+            setText('dashSubcontractActiveCount', String(openRows.length));
+            setHtml('dashSubcontractActiveClientDue', formatSAR(clientDue));
+            setHtml('dashSubcontractActiveCarrierDue', formatSAR(carrierDue));
+            if (!openRows.length) {
+                table.innerHTML = `<tr><td colspan="5" class="text-center p-6 text-slate-400">${escapeHtml(t('dash.noSubActive'))}</td></tr>`;
+                return;
+            }
+            table.innerHTML = openRows.map(row => {
+                const route = [row.from_city, row.to_city].filter(Boolean).join(' → ') || '—';
+                const clientLeft = subcontractClientMoney(row).remaining;
+                const carrierLeft = subcontractCarrierRemaining(row);
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="p-3.5 font-bold text-amber-600 font-mono">${escapeHtml(row.sub_no || row.id)}<div class="text-[10px] text-slate-500 font-mono">${escapeHtml(dateOnly(row.trip_date) || '')}</div></td>
+                    <td class="p-3.5">
+                        <div class="font-bold text-slate-900">${escapeHtml(localizedName('client', row.client_name))}</div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(route)}</div>
+                    </td>
+                    <td class="p-3.5">
+                        <div class="font-bold text-slate-800">${escapeHtml(row.carrier_name || '—')}</div>
+                        <div class="text-[11px] text-slate-600">${escapeHtml(row.driver_name || '—')}</div>
+                    </td>
+                    <td class="p-3.5 font-mono font-bold ${clientLeft > 0.009 ? 'text-rose-600' : 'text-emerald-600'}">${formatSAR(clientLeft)}</td>
+                    <td class="p-3.5 font-mono font-bold ${carrierLeft > 0.009 ? 'text-rose-600' : 'text-emerald-600'}">${formatSAR(carrierLeft)}</td>
+                </tr>`;
+            }).join('');
+        }
+
         async function loadDashboardData() {
             const seq = ++dashboardLoadSeq;
             const dashTripCols = 'trip_no,status,client_name,truck_plate,driver_name,total_amount,paid_amount,remaining_amount,from_city,to_city,trip_type';
@@ -13475,6 +13668,9 @@ async function initReportFilters() {
                 setText('dashPausedDrivers', pausedDrivers);
                 setText('dashSuspendedDrivers', suspendedDrivers);
                 setText('dashResignedDrivers', resignedDrivers);
+
+                renderDashboardSubcontractActive(subcontractRows);
+                setText('dashDirectActiveCount', String(activeTripsList.length));
 
                 if (activeTable) {
                     if (activeTripsList.length > 0) {
@@ -14050,7 +14246,8 @@ async function syncFiscalOdometersAction(year) {
 async function loadFiscalYearsScreen() {
     if (!isAdminUser()) {
         alert(fyL('هذه الشاشة للمدير فقط.', 'Administrators only.'));
-        switchTab('dashboard');
+        const home = homeTabForUser();
+        if (home) switchTab(home);
         return;
     }
     await loadFiscalYears();
@@ -16442,7 +16639,7 @@ function closeTrailerModal() {
 }
 
 function openTrailerModal() {
-    if (!hasPerm('vehicles', 'create')) {
+    if (!hasPerm('trailers', 'create')) {
         alert(t('trailer.noPerm'));
         return;
     }
@@ -16483,8 +16680,8 @@ async function renderTrailers() {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center p-8 text-slate-400">${escapeHtml(t('trailer.empty'))}</td></tr>`;
         return;
     }
-    const canEdit = hasPerm('vehicles', 'edit');
-    const canDelete = hasPerm('vehicles', 'delete');
+    const canEdit = hasPerm('trailers', 'edit');
+    const canDelete = hasPerm('trailers', 'delete');
     tbody.innerHTML = trailerCache.map((row) => {
         const no = String(row.trailer_no || '').trim();
         const current = currentTrailerAssignment(no, todayDateInput());
@@ -16503,6 +16700,10 @@ async function renderTrailers() {
 }
 
 function editTrailer(id) {
+    if (!hasPerm('trailers', 'edit')) {
+        alert(t('trailer.noPerm'));
+        return;
+    }
     const row = trailerCache.find(item => Number(item.id) === Number(id));
     if (!row) return;
     document.getElementById('trailerId').value = row.id;
@@ -16552,7 +16753,7 @@ async function syncTrailerAssignment(trailerNo, truckPlate, fromDate) {
 
 async function saveTrailer(e) {
     if (e) e.preventDefault();
-    if (!hasPerm('vehicles', document.getElementById('trailerId')?.value ? 'edit' : 'create')) {
+    if (!hasPerm('trailers', document.getElementById('trailerId')?.value ? 'edit' : 'create')) {
         alert(t('trailer.noPerm'));
         return;
     }
@@ -16598,7 +16799,7 @@ async function saveTrailer(e) {
 }
 
 async function deleteTrailer(id) {
-    if (!hasPerm('vehicles', 'delete')) {
+    if (!hasPerm('trailers', 'delete')) {
         alert(t('trailer.noPerm'));
         return;
     }
@@ -18232,6 +18433,7 @@ const I18N = {
         'perm.mod.charts': 'المتابعة والرسوم',
         'perm.mod.facility': 'التراخيص والاشتراكات',
         'perm.mod.vehicles': 'المركبات',
+        'perm.mod.trailers': 'المقطورات',
         'perm.mod.staff': 'الموظفين',
         'perm.mod.trips': 'الرحلات',
         'perm.mod.subcontract': 'رحلات الباطن',
@@ -19099,6 +19301,9 @@ const I18N = {
         'ui.expiryHint': 'اضغط التنبيه لفتح شاشة السجل المرتبط به',
         'ui.checkingDates': 'جاري فحص التواريخ...',
         'ui.activeTripsField': 'الرحلات الجارية حالياً في الميدان',
+        'dash.subActiveTitle': 'رحلات الباطن الجارية',
+        'dash.subCarrierDriver': 'الناقل والسائق',
+        'dash.noSubActive': 'لا توجد رحلات من الباطن جارية حالياً',
         'th.tripNo': 'رقم الرحلة',
         'th.clientDest': 'العميل والوجهة',
         'th.truckDriver': 'الشاحنة والسائق',
@@ -19403,7 +19608,7 @@ const I18N = {
         'ui.employeeStatus': 'حالة الموظف',
         'v.ترخيص': 'ترخيص',
         'dash.totalPrefix': 'إجمالي: {n}',
-        'ui.noActiveTrips': 'لا توجد رحلات جارية حالياً في الميدان',
+        'ui.noActiveTrips': 'لا توجد رحلات مباشرة جارية حالياً في الميدان',
         'ui.plateLabel': 'لوحة',
         'ui.driverLabel': 'السائق',
         'ui.checkingExpiryEmpty': 'لا توجد وثائق منتهية أو قاربت على الانتهاء خلال 30 يوماً.',
@@ -19735,6 +19940,7 @@ const I18N = {
         'perm.mod.charts': 'Charts',
         'perm.mod.facility': 'Licenses & subscriptions',
         'perm.mod.vehicles': 'Vehicles',
+        'perm.mod.trailers': 'Trailers',
         'perm.mod.staff': 'Staff',
         'perm.mod.trips': 'Trips',
         'perm.mod.subcontract': 'Subcontract trips',
@@ -20602,6 +20808,9 @@ const I18N = {
         'ui.expiryHint': 'Tap an alert to open its related screen',
         'ui.checkingDates': 'Checking dates...',
         'ui.activeTripsField': 'Trips currently on the road',
+        'dash.subActiveTitle': 'Active subcontract trips',
+        'dash.subCarrierDriver': 'Carrier and driver',
+        'dash.noSubActive': 'No active subcontract trips right now',
         'th.tripNo': 'Trip no.',
         'th.clientDest': 'Client and destination',
         'th.truckDriver': 'Truck and driver',
@@ -21307,6 +21516,9 @@ async function loadCompanySettings() {
     if (maintReport && !maintReport.classList.contains('hidden') && typeof renderMaintenanceReportView === 'function') {
         renderMaintenanceReportView();
     }
+    if (!document.getElementById('brokerCommissionSection')?.classList.contains('hidden') && typeof generateBrokerCommissionReport === 'function') {
+        generateBrokerCommissionReport();
+    }
 }
 
 function fillCompanySettingsForm() {
@@ -21924,6 +22136,30 @@ function loggedInBrokerName() {
     return String(currentAssignedBroker()?.name || '').trim();
 }
 
+function brokerCommissionSelfOnly() {
+    return !canChooseSubcontractBroker();
+}
+
+function brokerCommissionScopeName() {
+    if (!brokerCommissionSelfOnly()) return '';
+    return loggedInBrokerName()
+        || String(currentLoggedInUser?.employee_name || '').trim()
+        || String(currentLoggedInUser?.username || '').trim();
+}
+
+function syncBrokerCommissionScopeUi() {
+    const selfOnly = brokerCommissionSelfOnly();
+    document.getElementById('brokerCommFilterWrap')?.classList.toggle('hidden', selfOnly);
+    document.getElementById('brokerCommSummaryCard')?.classList.toggle('hidden', selfOnly);
+}
+
+function syncSubcontractCompanyShareCards() {
+    const hide = !!loggedInBrokerName();
+    document.getElementById('subKpiNetCard')?.classList.toggle('hidden', hide);
+    document.getElementById('subKpiCollectedCard')?.classList.toggle('hidden', hide);
+    document.querySelector('#subcontractSection .kpi-strip')?.classList.toggle('kpi-strip-2', hide);
+}
+
 function selectedSubcontractBrokerName() {
     const selfName = loggedInBrokerName();
     const editingId = document.getElementById('subId')?.value || '';
@@ -22366,7 +22602,7 @@ async function saveSubcontractTrip(event) {
         carrier_vat: math.carrier.vat,
         carrier_total: math.carrier.total,
         carrier_cost: math.carrierCost,
-        carrier_pay_method: existing?.carrier_pay_method || (math.carrier.mode === 'exclusive' ? 'نقدي' : 'آجل'),
+        carrier_pay_method: existing?.carrier_pay_method || 'نقدي',
         carrier_due_date: existing ? (dateOnly(existing.carrier_due_date) || null) : (math.carrier.mode === 'exclusive' ? tripDate : shiftIsoDate(tripDate, 7)),
         broker_name: brokerName,
         commission_rate: existing && String(existing.broker_name || '').trim() === brokerName ? Math.max(0, Number(existing.commission_rate) || 0) : math.rate,
@@ -22455,8 +22691,9 @@ function openSubcontractPayModal(id, kind) {
     }
     document.getElementById('subPayAmount').value = remaining > 0.009 ? remaining.toFixed(2) : '';
     document.getElementById('subPayDate').value = dateOnly(date) || todayDateInput();
-    document.getElementById('subPayMethod').value = method || 'نقدي';
+    fillSubcontractPayMethods(kind, method);
     document.getElementById('subPayMethodWrap').classList.toggle('hidden', kind === 'commission');
+    syncSubcontractPayBank();
     syncSubcontractPayRemaining();
     document.getElementById('subcontractPayModal')?.classList.remove('hidden');
 }
@@ -22465,6 +22702,47 @@ function subcontractPayRemaining(row, kind) {
     if (kind === 'client') return subcontractClientMoney(row).remaining;
     if (kind === 'carrier') return subcontractCarrierRemaining(row);
     return roundMoney(Math.max(0, subcontractCommissionEarned(row) - roundMoney(row?.commission_paid || 0)));
+}
+
+function fillSubcontractPayMethods(kind, stored) {
+    const select = document.getElementById('subPayMethod');
+    if (!select) return;
+    const carrierOnly = kind === 'carrier';
+    const options = carrierOnly
+        ? [['نقدي', 'ui.cash'], ['تحويل بنكي', 'ui.bankTransfer']]
+        : [['نقدي', 'ui.cash'], ['آجل', 'ui.credit'], ['تحويل بنكي', 'ui.bankTransfer']];
+    select.innerHTML = options.map(([value, key]) => `<option value="${value}">${escapeHtml(t(key))}</option>`).join('');
+    const parts = paymentMethodParts(stored);
+    const kindValue = parts.kind === 'تحويل بنكي' ? 'تحويل بنكي' : (parts.kind || String(stored || '').trim());
+    if (kindValue && [...select.options].some(option => option.value === kindValue)) select.value = kindValue;
+    else select.value = 'نقدي';
+    const bank = document.getElementById('subPayBankName');
+    const bankOther = document.getElementById('subPayBankOther');
+    const detail = parts.kind === 'تحويل بنكي' ? parts.detail : '';
+    if (bank) bank.value = detail && PAYMENT_BANKS.includes(detail) ? detail : (detail ? '__other__' : '');
+    if (bankOther) bankOther.value = detail && !PAYMENT_BANKS.includes(detail) ? detail : '';
+}
+
+function syncSubcontractPayBank() {
+    const kind = document.getElementById('subPayKind')?.value || '';
+    const bankTransfer = kind !== 'commission' && document.getElementById('subPayMethod')?.value === 'تحويل بنكي';
+    const otherBank = document.getElementById('subPayBankName')?.value === '__other__';
+    document.getElementById('subPayBankWrap')?.classList.toggle('hidden', !bankTransfer);
+    document.getElementById('subPayBankOtherWrap')?.classList.toggle('hidden', !(bankTransfer && otherBank));
+}
+
+function subcontractPayMethodValue() {
+    const kind = document.getElementById('subPayMethod')?.value || 'نقدي';
+    const payKind = document.getElementById('subPayKind')?.value || '';
+    if (payKind === 'carrier' && kind !== 'نقدي' && kind !== 'تحويل بنكي') {
+        return { ok: false, message: currentLang === 'en' ? 'Carrier payment is cash or bank transfer.' : 'سداد الناقل يكون نقدي أو تحويل بنكي.' };
+    }
+    if (kind !== 'تحويل بنكي') return { ok: true, value: kind };
+    const bank = document.getElementById('subPayBankName')?.value || '';
+    const typed = document.getElementById('subPayBankOther')?.value.trim() || '';
+    const name = bank === '__other__' ? typed : bank;
+    if (!name) return { ok: false, message: currentLang === 'en' ? 'Choose the bank.' : 'يجب اختيار البنك' };
+    return { ok: true, value: `تحويل بنكي: ${name}` };
 }
 
 function syncSubcontractPayRemaining() {
@@ -22514,16 +22792,21 @@ async function saveSubcontractPayment(event) {
         alert(currentLang === 'en' ? 'The amount is higher than the due balance.' : 'المبلغ أكبر من المستحق.');
         return;
     }
+    const methodResult = kind === 'commission' ? { ok: true, value: '' } : subcontractPayMethodValue();
+    if (!methodResult.ok) {
+        alert(methodResult.message);
+        return;
+    }
     const payload = {};
     if (kind === 'client') {
         payload.client_paid_amount = roundMoney(subcontractClientMoney(row).paid + amount);
         payload.client_paid_date = payDate;
-        payload.client_pay_method = document.getElementById('subPayMethod').value;
+        payload.client_pay_method = methodResult.value;
     } else if (kind === 'carrier') {
         const carrierPaid = Math.min(roundMoney(row.carrier_total), roundMoney(row.carrier_paid_amount || 0));
         payload.carrier_paid_amount = roundMoney(carrierPaid + amount);
         payload.carrier_paid_date = payDate;
-        payload.carrier_pay_method = document.getElementById('subPayMethod').value;
+        payload.carrier_pay_method = methodResult.value;
     } else {
         payload.commission_paid = roundMoney(roundMoney(row.commission_paid || 0) + amount);
         payload.commission_paid_date = payDate;
@@ -22755,6 +23038,7 @@ function renderSubcontractPage() {
     setHtml('subKpiCollected', formatSAR(net.collected));
     setHtml('subKpiClientDue', formatSAR(clientDue));
     setHtml('subKpiCarrierDue', formatSAR(carrierDue));
+    syncSubcontractCompanyShareCards();
     const addBtn = document.getElementById('subAddBtn');
     if (addBtn) addBtn.classList.toggle('hidden', !hasPerm('subcontract', 'create'));
     const debtBtn = document.getElementById('subDebtBtn');
@@ -22847,14 +23131,24 @@ async function generateBrokerCommissionReport() {
     const tbody = document.getElementById('brokerCommTable');
     const startDate = document.getElementById('brokerCommStartDate')?.value || '';
     const endDate = document.getElementById('brokerCommEndDate')?.value || '';
-    const selected = document.getElementById('brokerCommFilter')?.value || '';
+    syncBrokerCommissionScopeUi();
+    const selfOnly = brokerCommissionSelfOnly();
+    const scopeName = brokerCommissionScopeName();
+    const selected = selfOnly ? scopeName : (document.getElementById('brokerCommFilter')?.value || '');
     try {
         const rows = await fetchSubcontractRows();
-        const brokers = [...new Set(rows.filter(subcontractActive).map(row => String(row.broker_name || '').trim()).filter(Boolean))]
-            .sort((a, b) => a.localeCompare(b, 'ar'));
-        fillSelectOptions('brokerCommFilter', brokers, t('sub.allBrokers'));
-        if (selected) setFilterValue('brokerCommFilter', selected);
-        const view = brokerCommissionRows(rows, startDate, endDate, document.getElementById('brokerCommFilter')?.value || '');
+        if (selfOnly) {
+            fillSelectOptions('brokerCommFilter', scopeName ? [scopeName] : [], t('sub.allBrokers'));
+            setFilterValue('brokerCommFilter', scopeName);
+        } else {
+            const brokers = [...new Set(rows.filter(subcontractActive).map(row => String(row.broker_name || '').trim()).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'ar'));
+            fillSelectOptions('brokerCommFilter', brokers, t('sub.allBrokers'));
+            if (selected) setFilterValue('brokerCommFilter', selected);
+        }
+        const view = selfOnly && !scopeName
+            ? []
+            : brokerCommissionRows(rows, startDate, endDate, selfOnly ? scopeName : (document.getElementById('brokerCommFilter')?.value || ''));
         const earned = view.reduce((sum, row) => roundMoney(sum + subcontractCommissionEarned(row)), 0);
         const paid = view.reduce((sum, row) => roundMoney(sum + Math.min(subcontractCommissionEarned(row), roundMoney(row.commission_paid))), 0);
         const remaining = roundMoney(earned - paid);
@@ -23062,6 +23356,15 @@ document.addEventListener('change', (event) => {
 });
 
 function switchTab(tabId) {
+    if ((tabId === 'dashboard' || tabId === 'dashboardSection') && !hasPerm('dashboard', 'view')) {
+        const home = homeTabForUser();
+        if (home && home !== 'dashboard') {
+            switchTab(home);
+            return;
+        }
+        alert(currentLang === 'en' ? 'You do not have access to the dashboard.' : 'ليست لديك صلاحية عرض لوحة التحكم.');
+        return;
+    }
     if (tabId === 'facility' && !hasPerm('facility', 'view')) {
         alert(currentLang === 'en' ? 'You do not have access to this section.' : 'ليست لديك صلاحية عرض هذا القسم.');
         return;
@@ -23094,8 +23397,12 @@ function switchTab(tabId) {
         alert(currentLang === 'en' ? 'Operations reports are not available for your role.' : 'تقرير حركة التشغيل غير متاح لصلاحيتك.');
         return;
     }
-    if ((tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'trailers') && !hasPerm('vehicles', 'view')) {
+    if ((tabId === 'trucks' || tabId === 'otherVehicles') && !hasPerm('vehicles', 'view')) {
         alert(currentLang === 'en' ? 'You do not have access to vehicles.' : 'ليست لديك صلاحية عرض المركبات.');
+        return;
+    }
+    if (tabId === 'trailers' && !hasPerm('trailers', 'view')) {
+        alert(currentLang === 'en' ? 'You do not have access to trailers.' : 'ليست لديك صلاحية عرض المقطورات.');
         return;
     }
     if ((tabId === 'drivers' || tabId === 'employees') && !hasPerm('staff', 'view')) {
@@ -23332,6 +23639,7 @@ function switchTab(tabId) {
         }
         if (tabId === 'subcontract' || tabId === 'subcontractSection') {
             toggleTripsMenu(true);
+            if (typeof syncSubcontractCompanyShareCards === 'function') syncSubcontractCompanyShareCards();
             if (typeof loadSubcontractPage === 'function') loadSubcontractPage();
         }
         if (tabId === 'users' || tabId === 'usersSection') {
@@ -23366,6 +23674,11 @@ function switchTab(tabId) {
         }
     } else {
         console.warn("القسم غير موجود، سيتم عرض الشاشة الافتراضية:", tabId);
+        const home = typeof homeTabForUser === 'function' ? homeTabForUser() : 'dashboard';
+        if (home && home !== tabId) {
+            switchTab(home);
+            return;
+        }
         const defaultSec = document.getElementById('dashboardSection') || allSections[0];
         if (defaultSec) defaultSec.classList.remove('hidden');
     }
@@ -26921,7 +27234,10 @@ async function loadUsers(options = {}) {
             document.body.classList.remove('platform-active');
             document.body.classList.add('dashboard-active');
             if (typeof clearAllPageFilters === 'function') clearAllPageFilters();
-            if (typeof switchTab === 'function') switchTab('dashboard');
+            if (typeof switchTab === 'function') {
+                const home = typeof homeTabForUser === 'function' ? homeTabForUser(user) : 'dashboard';
+                if (home) switchTab(home);
+            }
 
             updateSidebarIdentity(user);
             if (typeof refreshSupportWhatsappLinks === 'function') refreshSupportWhatsappLinks();
