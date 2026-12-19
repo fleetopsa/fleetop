@@ -848,6 +848,7 @@
         }
         #appSidebar [data-nav],
         #appSidebar #tabFacilityBtn,
+        #appSidebar #tabTripsGroupBtn,
         #appSidebar #tabVehiclesBtn,
         #appSidebar #tabStaffBtn,
         #appSidebar #tabReportsGroupBtn,
@@ -856,6 +857,7 @@
         }
         #appSidebar [data-nav]:hover,
         #appSidebar #tabFacilityBtn:hover,
+        #appSidebar #tabTripsGroupBtn:hover,
         #appSidebar #tabVehiclesBtn:hover,
         #appSidebar #tabStaffBtn:hover,
         #appSidebar #tabReportsGroupBtn:hover,
@@ -1863,12 +1865,21 @@
                             </button>
                         </div>
                     </div>
-                    <button onclick="switchTab('trips')" id="tabTripsBtn" data-nav="trips" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
-                        <i class="fa-solid fa-route text-base"></i> <span data-i18n="nav.trips">إدارة الرحلات</span>
-                    </button>
-                    <button onclick="switchTab('subcontract')" id="tabSubcontractBtn" data-nav="subcontract" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
-                        <i class="fa-solid fa-handshake text-base"></i> <span data-i18n="nav.subcontract">رحلات الباطن</span>
-                    </button>
+                    <div id="tripsMenu">
+                        <button type="button" onclick="toggleTripsMenu()" id="tabTripsGroupBtn" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
+                            <i class="fa-solid fa-route text-base"></i>
+                            <span class="flex-1 text-start" data-i18n="nav.trips">إدارة الرحلات</span>
+                            <i id="tripsMenuChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+                        </button>
+                        <div id="tripsSubMenu" class="hidden ms-4 mt-1 space-y-1 border-s-2 pe-3 pt-1" style="border-color:rgba(196,163,90,0.35)">
+                            <button onclick="switchTab('trips')" id="tabTripsBtn" data-nav="trips" class="w-full text-start text-xs py-1.5 px-2 rounded-lg transition flex items-center">
+                                <i class="fa-solid fa-truck ml-1.5" style="color:#c4a35a"></i> <span data-i18n="nav.directTrips">رحلات مباشرة</span>
+                            </button>
+                            <button onclick="switchTab('subcontract')" id="tabSubcontractBtn" data-nav="subcontract" class="w-full text-start text-xs py-1.5 px-2 rounded-lg transition flex items-center">
+                                <i class="fa-solid fa-handshake ml-1.5" style="color:#c4a35a"></i> <span data-i18n="nav.subcontract">رحلات من الباطن</span>
+                            </button>
+                        </div>
+                    </div>
                     <button onclick="switchTab('maintenance')" id="tabMaintenanceBtn" data-nav="maintenance" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold transition">
                         <i class="fa-solid fa-screwdriver-wrench text-base"></i> <span data-i18n="nav.maintenance">إدارة الصيانة</span>
                     </button>
@@ -6663,6 +6674,8 @@ function applyRoleBasedNav(user = currentLoggedInUser) {
     if (tripsBtn) tripsBtn.classList.toggle('hidden', !hasPerm('trips', 'view', user));
     const subcontractBtn = document.getElementById('tabSubcontractBtn');
     if (subcontractBtn) subcontractBtn.classList.toggle('hidden', !hasPerm('subcontract', 'view', user));
+    const tripsMenu = document.getElementById('tripsMenu');
+    if (tripsMenu) tripsMenu.classList.toggle('hidden', !hasPerm('trips', 'view', user) && !hasPerm('subcontract', 'view', user));
     const maintBtn = document.getElementById('tabMaintenanceBtn');
     if (maintBtn) maintBtn.classList.toggle('hidden', !hasPerm('maintenance', 'view', user));
     const fuelBtn = document.getElementById('tabFuelBtn');
@@ -14279,9 +14292,14 @@ function toggleFacilityMenu(forceOpen) {
     toggleSidebarSubmenu('facilitySubMenu', 'facilityMenuChevron', forceOpen);
 }
 
+function toggleTripsMenu(forceOpen) {
+    toggleSidebarSubmenu('tripsSubMenu', 'tripsMenuChevron', forceOpen);
+}
+
 function collapseSidebarSubmenus() {
     [
-        ['facilitySubMenu', 'facilityMenuChevron']
+        ['facilitySubMenu', 'facilityMenuChevron'],
+        ['tripsSubMenu', 'tripsMenuChevron']
     ].forEach(([subId, chevronId]) => toggleSidebarSubmenu(subId, chevronId, false));
 }
 
@@ -14289,6 +14307,9 @@ function openCurrentSidebarPath() {
     const tabId = currentNavTab || '';
     if (tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'trailers' || tabId === 'drivers' || tabId === 'employees' || tabId === 'facility') {
         toggleFacilityMenu(true);
+    }
+    if (tabId === 'trips' || tabId === 'tripsSection' || tabId === 'subcontract' || tabId === 'subcontractSection') {
+        toggleTripsMenu(true);
     }
 }
 
@@ -18144,7 +18165,8 @@ const I18N = {
         'nav.analytics': 'المتابعة والرسوم',
         'nav.charts': 'المتابعة والرسوم',
         'nav.trips': 'إدارة الرحلات',
-        'nav.subcontract': 'رحلات الباطن',
+        'nav.directTrips': 'رحلات مباشرة',
+        'nav.subcontract': 'رحلات من الباطن',
         'nav.facility': 'إدارة المنشأة',
         'nav.facilityDocs': 'التراخيص والاشتراكات',
         'nav.vehicles': 'المركبات',
@@ -18274,9 +18296,10 @@ const I18N = {
         'analytics.trendTitle': 'اتجاه الأداء الشهري',
         'analytics.trendHint': 'عدد الرحلات والإيرادات عبر أشهر الفترة المحددة',
         'analytics.rankHint': 'ترتيب تنازلي — الأفضل أولاً',
-        'page.trips': 'إدارة الرحلات',
-        'page.subcontract': 'رحلات الباطن',
-        'page.subcontractSub': 'حمولات الناقلين الخارجيين وحصة الشركة',
+        'page.trips': 'رحلات مباشرة',
+        'page.tripsSub': 'الرحلات التي تنفذها الشركة بشاحناتها وسائقيها',
+        'page.subcontract': 'رحلات من الباطن',
+        'page.subcontractSub': 'الرحلات التي تنفذها الشركة عن طريق ناقلين خارجيين',
         'sub.pageHint': 'هذه الحمولات لا تعمل على شاحنات الشركة. تدخل حصة الشركة فقط في الإيرادات العامة، ومبلغ الناقل يبقى مستحقاً هنا.',
         'sub.netShare': 'حصة الشركة',
         'sub.netCollected': 'المحصل من حصة الشركة',
@@ -18375,7 +18398,7 @@ const I18N = {
         'sub.carrierPaid': 'مسدد للناقل',
         'sub.revenueHint': 'منها حصة الشركة من رحلات الباطن',
         'sub.rowLabel': 'نقل من الباطن',
-        'page.tripsSub': 'سجل الرحلات الجارية والمكتملة والملغاة',
+        'page.tripsSub': 'الرحلات التي تنفذها الشركة بشاحناتها وسائقيها',
         'page.reports': 'تقرير حركة التشغيل',
         'page.reportsSub': 'الشاحنات والسائقين والرحلات التشغيلية',
         'page.revenue': 'تقرير الإيرادات',
@@ -19636,7 +19659,8 @@ const I18N = {
         'nav.dashboard': 'Dashboard',
         'nav.charts': 'Analytics & charts',
         'nav.analytics': 'Analytics',
-        'nav.trips': 'Trips',
+        'nav.trips': 'Trip management',
+        'nav.directTrips': 'Direct trips',
         'nav.subcontract': 'Subcontract trips',
         'nav.facility': 'Organization',
         'nav.facilityDocs': 'Licenses and subscriptions',
@@ -19767,9 +19791,10 @@ const I18N = {
         'analytics.trendTitle': 'Monthly performance trend',
         'analytics.trendHint': 'Trips and revenue across months in the selected period',
         'analytics.rankHint': 'Descending rank — best first',
-        'page.trips': 'Trip management',
+        'page.trips': 'Direct trips',
+        'page.tripsSub': 'Trips the company runs with its own trucks and drivers',
         'page.subcontract': 'Subcontract trips',
-        'page.subcontractSub': 'Outside carriers and the company share',
+        'page.subcontractSub': 'Trips the company runs through outside carriers',
         'sub.pageHint': 'These loads do not run on company trucks. Only the company share enters general revenue, and the carrier amount stays payable on this page.',
         'sub.netShare': 'Company share',
         'sub.netCollected': 'Collected company share',
@@ -19868,7 +19893,7 @@ const I18N = {
         'sub.carrierPaid': 'Paid to carrier',
         'sub.revenueHint': 'Including the company share from subcontract loads',
         'sub.rowLabel': 'Subcontract transport',
-        'page.tripsSub': 'Active, completed and cancelled trips',
+        'page.tripsSub': 'Trips the company runs with its own trucks and drivers',
         'page.reports': 'Operations movement report',
         'page.reportsSub': 'Trucks, drivers and operational trips',
         'page.revenue': 'Revenue report',
@@ -20988,8 +21013,8 @@ const PAGE_HEADER_KEYS = {
     analyticsSection: ['page.analytics'],
     charts: ['page.charts'],
     chartsSection: ['page.charts'],
-    trips: ['page.trips'],
-    tripsSection: ['page.trips'],
+    trips: ['page.trips', 'page.tripsSub'],
+    tripsSection: ['page.trips', 'page.tripsSub'],
     subcontract: ['page.subcontract', 'page.subcontractSub'],
     subcontractSection: ['page.subcontract', 'page.subcontractSub'],
     reports: ['page.reports'],
@@ -21586,6 +21611,9 @@ function setActiveNav(tabId) {
     const facilityOpen = tabId === 'facility' || tabId === 'trucks' || tabId === 'otherVehicles' || tabId === 'trailers' || tabId === 'drivers' || tabId === 'employees';
     const facilityBtn = document.getElementById('tabFacilityBtn');
     if (facilityBtn) facilityBtn.classList.toggle('nav-open', facilityOpen);
+    const tripsOpen = tabId === 'trips' || tabId === 'tripsSection' || tabId === 'subcontract' || tabId === 'subcontractSection';
+    const tripsGroupBtn = document.getElementById('tabTripsGroupBtn');
+    if (tripsGroupBtn) tripsGroupBtn.classList.toggle('nav-open', tripsOpen);
     const vehiclesBtn = document.getElementById('tabVehiclesBtn');
     if (vehiclesBtn) vehiclesBtn.classList.toggle('nav-active', tabId === 'trucks' || tabId === 'otherVehicles');
     const staffBtn = document.getElementById('tabStaffBtn');
@@ -23179,9 +23207,11 @@ function switchTab(tabId) {
         target.classList.remove('hidden');
         target.scrollTop = 0;
         if (tabId === 'trips' || tabId === 'tripsSection') {
+            toggleTripsMenu(true);
             if (typeof filterAndRenderTrips === 'function') filterAndRenderTrips();
         }
         if (tabId === 'subcontract' || tabId === 'subcontractSection') {
+            toggleTripsMenu(true);
             if (typeof loadSubcontractPage === 'function') loadSubcontractPage();
         }
         if (tabId === 'users' || tabId === 'usersSection') {
