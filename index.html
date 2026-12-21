@@ -2638,7 +2638,7 @@
         </div>
     </div>
     <div id="subcontractDebtModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900 max-h-[92dvh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
                 <h3 class="font-bold text-slate-900 text-sm" data-i18n="sub.collectDebt">تحصيل المديونية</h3>
                 <button type="button" onclick="closeSubcontractDebtModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
@@ -2649,6 +2649,16 @@
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.clientCol">العميل</label>
                     <select id="subDebtClient" required onchange="refreshSubcontractDebtHint()" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"></select>
+                </div>
+                <div id="subDebtInvoiceWrap" class="hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold text-slate-600" data-i18n="debt.invoices">الفواتير المستحقة</span>
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" id="subDebtSelectAllBtn" onclick="selectDebtInvoices('sub', 'all')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700" data-i18n="debt.selectAll">اختيار الكل</button>
+                            <button type="button" onclick="selectDebtInvoices('sub', 'due')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-[10px] font-bold text-amber-800" data-i18n="debt.selectDue">المستحقة للسداد</button>
+                        </div>
+                    </div>
+                    <div id="subDebtInvoiceList" class="max-h-48 overflow-y-auto space-y-1.5 border border-slate-200 rounded-xl p-2 bg-slate-50"></div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.payAmount">المبلغ</label>
@@ -5201,7 +5211,7 @@
 </div>
 
     <div id="tripDebtModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-xl border border-slate-200 text-slate-900 max-h-[92dvh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
                 <h3 class="font-bold text-slate-900 text-sm" data-i18n="sub.collectDebt">تحصيل المديونية</h3>
                 <button type="button" onclick="closeTripDebtModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
@@ -5212,6 +5222,16 @@
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="th.clientName">اسم العميل</label>
                     <select id="tripDebtClient" required onchange="refreshTripDebtHint()" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-amber-500"></select>
+                </div>
+                <div id="tripDebtInvoiceWrap" class="hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold text-slate-600" data-i18n="debt.invoices">الفواتير المستحقة</span>
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" id="tripDebtSelectAllBtn" onclick="selectDebtInvoices('trip', 'all')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700" data-i18n="debt.selectAll">اختيار الكل</button>
+                            <button type="button" onclick="selectDebtInvoices('trip', 'due')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-[10px] font-bold text-amber-800" data-i18n="debt.selectDue">المستحقة للسداد</button>
+                        </div>
+                    </div>
+                    <div id="tripDebtInvoiceList" class="max-h-48 overflow-y-auto space-y-1.5 border border-slate-200 rounded-xl p-2 bg-slate-50"></div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="sub.payAmount">المبلغ</label>
@@ -18564,6 +18584,14 @@ const I18N = {
         'sub.collectDebt': 'تحصيل المديونية',
         'sub.debtHint': 'سداد كامل مديونية العميل حسب الاتفاقية، ويُوزع على الحمولات الأقدم أولاً.',
         'sub.debtDue': 'كامل المديونية',
+        'debt.invoices': 'الفواتير المستحقة',
+        'debt.selectAll': 'اختيار الكل',
+        'debt.clearAll': 'إلغاء اختيار الكل',
+        'debt.selectDue': 'المستحقة للسداد',
+        'debt.dueNow': 'مستحقة',
+        'debt.later': 'لاحقاً',
+        'debt.noneSelected': 'اختر فاتورة واحدة على الأقل.',
+        'debt.selectedDue': 'مستحق المحدد',
         'sub.noClientDebt': 'لا توجد مديونية اتفاقية لهذا العميل.',
         'sub.settleUseDebt': '(سداد آجل - إجمالي المديونية)',
         'sub.needAgreementSql': 'حقول اتفاقية السداد غير موجودة. نفّذ ملف fleetop-subcontract-client-agreements.sql مرة واحدة ثم حدّث الصفحة.',
@@ -20071,6 +20099,14 @@ const I18N = {
         'sub.collectDebt': 'Collect the balance',
         'sub.debtHint': 'Settle the client full agreement balance, applied to the oldest loads first.',
         'sub.debtDue': 'Full balance',
+        'debt.invoices': 'Outstanding invoices',
+        'debt.selectAll': 'Select all',
+        'debt.clearAll': 'Clear selection',
+        'debt.selectDue': 'Due for payment',
+        'debt.dueNow': 'Due',
+        'debt.later': 'Later',
+        'debt.noneSelected': 'Select at least one invoice.',
+        'debt.selectedDue': 'Selected balance',
         'sub.noClientDebt': 'This client has no agreement balance.',
         'sub.settleUseDebt': '(Credit settlement - total balance)',
         'sub.needAgreementSql': 'Payment agreement fields are missing. Run fleetop-subcontract-client-agreements.sql once, then refresh.',
@@ -22850,7 +22886,114 @@ function subcontractDebtMethodValue() {
     return { ok: true, value: `تحويل بنكي: ${name}` };
 }
 
-function refreshSubcontractDebtHint() {
+function debtInvoiceIsDue(dueDate) {
+    const due = dateOnly(dueDate);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return true;
+    return due <= todayDateInput();
+}
+
+function debtPickerIds(kind) {
+    return kind === 'trip'
+        ? { wrap: 'tripDebtInvoiceWrap', list: 'tripDebtInvoiceList', amount: 'tripDebtAmount', hint: 'tripDebtHint' }
+        : { wrap: 'subDebtInvoiceWrap', list: 'subDebtInvoiceList', amount: 'subDebtAmount', hint: 'subDebtHint' };
+}
+
+function debtInvoiceSortValue(no) {
+    const parsed = typeof parseTripSerial === 'function' ? parseTripSerial(no) : null;
+    if (parsed && Number.isFinite(parsed.serial)) {
+        return (Number(parsed.year) || 0) * 1000000 + parsed.serial;
+    }
+    const match = String(no || '').match(/(\d+)\s*$/);
+    if (match) return Number(match[1]) || 0;
+    return 0;
+}
+
+function sortDebtInvoiceItemsDesc(items) {
+    return [...(items || [])].sort((a, b) => debtInvoiceSortValue(b.no) - debtInvoiceSortValue(a.no) || String(b.no || '').localeCompare(String(a.no || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+}
+
+function debtSelectAllBtn(kind) {
+    return document.getElementById(kind === 'trip' ? 'tripDebtSelectAllBtn' : 'subDebtSelectAllBtn');
+}
+
+function syncDebtSelectAllBtn(kind) {
+    const btn = debtSelectAllBtn(kind);
+    const list = document.getElementById(debtPickerIds(kind).list);
+    if (!btn || !list) return;
+    const boxes = [...list.querySelectorAll('input[type="checkbox"]')];
+    const allChecked = boxes.length > 0 && boxes.every(input => input.checked);
+    btn.textContent = allChecked ? t('debt.clearAll') : t('debt.selectAll');
+}
+
+function renderDebtInvoicePicker(kind, items) {
+    const ids = debtPickerIds(kind);
+    const wrap = document.getElementById(ids.wrap);
+    const list = document.getElementById(ids.list);
+    if (!wrap || !list) return;
+    if (!items.length) {
+        wrap.classList.add('hidden');
+        list.innerHTML = '';
+        syncDebtSelectAllBtn(kind);
+        return;
+    }
+    wrap.classList.remove('hidden');
+    list.innerHTML = sortDebtInvoiceItemsDesc(items).map(item => {
+        const due = debtInvoiceIsDue(item.dueDate);
+        const dueText = item.dueDate ? `${escapeHtml(item.dueDate)} · ${escapeHtml(due ? t('debt.dueNow') : t('debt.later'))}` : escapeHtml(t('debt.dueNow'));
+        return `<label class="flex items-start gap-2 p-2 rounded-xl bg-white border border-slate-200 cursor-pointer">
+            <input type="checkbox" value="${escapeHtml(item.id)}" data-due="${due ? '1' : '0'}" onchange="refreshDebtInvoiceSelection('${kind}')" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+            <span class="min-w-0 flex-1">
+                <span class="flex items-center justify-between gap-2">
+                    <span class="font-black text-amber-600 font-mono">${escapeHtml(item.no)}</span>
+                    <span class="font-mono font-bold text-slate-900">${formatSAR(item.remaining)}</span>
+                </span>
+                <span class="block text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.date || '—')} · ${dueText}</span>
+            </span>
+        </label>`;
+    }).join('');
+    syncDebtSelectAllBtn(kind);
+}
+
+function selectedDebtInvoiceIds(kind) {
+    const list = document.getElementById(debtPickerIds(kind).list);
+    if (!list) return [];
+    return [...list.querySelectorAll('input[type="checkbox"]:checked')].map(input => String(input.value || '')).filter(Boolean);
+}
+
+function selectedDebtInvoiceTotal(kind, remainingById) {
+    return selectedDebtInvoiceIds(kind).reduce((sum, id) => roundMoney(sum + (Number(remainingById.get(id)) || 0)), 0);
+}
+
+function refreshDebtInvoiceSelection(kind) {
+    if (kind === 'trip') refreshTripDebtHint(true);
+    else refreshSubcontractDebtHint(true);
+    syncDebtSelectAllBtn(kind);
+}
+
+function selectDebtInvoices(kind, mode) {
+    const list = document.getElementById(debtPickerIds(kind).list);
+    if (!list) return;
+    const boxes = [...list.querySelectorAll('input[type="checkbox"]')];
+    if (mode === 'all') {
+        const allChecked = boxes.length > 0 && boxes.every(input => input.checked);
+        boxes.forEach(input => { input.checked = !allChecked; });
+    } else {
+        boxes.forEach(input => { input.checked = input.dataset.due === '1'; });
+    }
+    refreshDebtInvoiceSelection(kind);
+}
+
+function subcontractDebtInvoiceItems(clientName) {
+    return subcontractAgreementRows(clientName).map(row => ({
+        id: String(row.id),
+        no: String(row.sub_no || row.id),
+        date: dateOnly(row.trip_date),
+        remaining: subcontractClientMoney(row).remaining,
+        dueDate: subcontractClientDueDate(row)
+    }));
+}
+
+function refreshSubcontractDebtHint(keepSelection) {
     const hint = document.getElementById('subDebtHint');
     const clientName = document.getElementById('subDebtClient')?.value || '';
     const amountInput = document.getElementById('subDebtAmount');
@@ -22858,10 +23001,14 @@ function refreshSubcontractDebtHint() {
     if (!clientName) {
         hint.classList.add('hidden');
         hint.textContent = '';
+        renderDebtInvoicePicker('sub', []);
         return;
     }
-    const due = subcontractAgreementDebt(clientName);
-    hint.textContent = `${t('sub.debtDue')}: ${formatMoney(due)}`;
+    const items = subcontractDebtInvoiceItems(clientName);
+    if (!keepSelection) renderDebtInvoicePicker('sub', items);
+    const remainingById = new Map(items.map(item => [item.id, item.remaining]));
+    const due = selectedDebtInvoiceTotal('sub', remainingById);
+    hint.textContent = `${t('debt.selectedDue')}: ${formatMoney(due)}`;
     hint.classList.remove('hidden');
     if (amountInput) amountInput.value = due > 0.009 ? due.toFixed(2) : '';
 }
@@ -22924,7 +23071,12 @@ async function saveSubcontractDebt(event) {
         alert(t('stmt.chooseClient'));
         return;
     }
-    const rows = subcontractAgreementRows(clientName);
+    const selectedIds = new Set(selectedDebtInvoiceIds('sub'));
+    if (!selectedIds.size) {
+        alert(t('debt.noneSelected'));
+        return;
+    }
+    const rows = subcontractAgreementRows(clientName).filter(row => selectedIds.has(String(row.id)));
     const due = rows.reduce((sum, row) => roundMoney(sum + subcontractClientMoney(row).remaining), 0);
     if (due <= 0.009) {
         alert(t('sub.noClientDebt'));
@@ -25006,7 +25158,17 @@ function tripDebtMethodValue() {
     return { ok: true, value: `تحويل بنكي: ${name}` };
 }
 
-function refreshTripDebtHint() {
+function tripDebtInvoiceItems(clientName) {
+    return tripDebtRows(clientName).map(trip => ({
+        id: String(trip.trip_no || ''),
+        no: String(trip.trip_no || trip.id || ''),
+        date: dateOnly(tripFiscalDate(trip) || trip.departure_date),
+        remaining: tripReceivableRemaining(trip),
+        dueDate: tripClientDueDate(trip)
+    })).filter(item => item.id);
+}
+
+function refreshTripDebtHint(keepSelection) {
     const hint = document.getElementById('tripDebtHint');
     const clientName = document.getElementById('tripDebtClient')?.value || '';
     const amountInput = document.getElementById('tripDebtAmount');
@@ -25014,10 +25176,14 @@ function refreshTripDebtHint() {
     if (!clientName) {
         hint.classList.add('hidden');
         hint.textContent = '';
+        renderDebtInvoicePicker('trip', []);
         return;
     }
-    const due = tripDebtTotal(clientName);
-    hint.textContent = `${t('sub.debtDue')}: ${formatMoney(due)}`;
+    const items = tripDebtInvoiceItems(clientName);
+    if (!keepSelection) renderDebtInvoicePicker('trip', items);
+    const remainingById = new Map(items.map(item => [item.id, item.remaining]));
+    const due = selectedDebtInvoiceTotal('trip', remainingById);
+    hint.textContent = `${t('debt.selectedDue')}: ${formatMoney(due)}`;
     hint.classList.remove('hidden');
     if (amountInput) amountInput.value = due > 0.009 ? due.toFixed(2) : '';
 }
@@ -25081,7 +25247,12 @@ async function saveTripDebt(event) {
         alert(currentLang === 'en' ? 'Enter the collection date.' : 'يجب تسجيل تاريخ التحصيل');
         return;
     }
-    const rows = tripDebtRows(clientName);
+    const selectedIds = new Set(selectedDebtInvoiceIds('trip'));
+    if (!selectedIds.size) {
+        alert(t('debt.noneSelected'));
+        return;
+    }
+    const rows = tripDebtRows(clientName).filter(trip => selectedIds.has(String(trip.trip_no || '')));
     const due = rows.reduce((sum, trip) => roundMoney(sum + tripReceivableRemaining(trip)), 0);
     if (due <= 0.009) {
         alert(t('trip.noClientDebt'));
