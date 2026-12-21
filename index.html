@@ -2075,7 +2075,7 @@
                 </div>
                 </div>
 
-                <div id="dashActiveTripsRow" class="dash-active-row">
+                <div id="dashActiveTripsRow" class="dash-active-row dash-active-row-2">
                 <div id="dashDirectActiveCard" class="dash-active-card bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
                     <div class="mb-4 border-b border-slate-100 pb-3 flex items-start justify-between gap-3">
                         <h4 class="font-bold text-slate-900 text-sm flex items-center">
@@ -2101,7 +2101,7 @@
                     </div>
                 </div>
 
-                <div id="dashSubcontractActiveCard" class="dash-active-card hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                <div id="dashSubcontractActiveCard" class="dash-active-card bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
                     <div class="mb-4 border-b border-slate-100 pb-3 flex items-start justify-between gap-3">
                         <h4 class="font-bold text-slate-900 text-sm flex items-center">
                             <i class="fa-solid fa-handshake text-amber-500 ml-2"></i> <span data-i18n="dash.subActiveTitle">رحلات الباطن الجارية</span>
@@ -5473,15 +5473,23 @@
         </div>
     </div>
     <div id="maintenanceInvoiceViewer" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[70] flex items-center justify-center p-4" onclick="closeMaintenanceInvoiceViewer()">
-        <div class="relative max-w-3xl w-full max-h-[90vh]" onclick="event.stopPropagation()">
+        <div class="relative max-w-5xl w-full max-h-[90vh]" onclick="event.stopPropagation()">
             <button type="button" onclick="closeMaintenanceInvoiceViewer()" class="absolute -top-3 -left-3 bg-white text-slate-700 w-8 h-8 rounded-full shadow font-bold z-20"><i class="fa-solid fa-xmark"></i></button>
             <button type="button" id="maintViewerPrev" onclick="stepMaintenanceViewer(-1)" class="hidden absolute top-1/2 -translate-y-1/2 right-2 z-20 w-10 h-10 rounded-full bg-white/95 text-slate-800 shadow font-bold" data-i18n-aria="f.prev" aria-label="السابق"><i class="fa-solid fa-chevron-right"></i></button>
             <button type="button" id="maintViewerNext" onclick="stepMaintenanceViewer(1)" class="hidden absolute top-1/2 -translate-y-1/2 left-2 z-20 w-10 h-10 rounded-full bg-white/95 text-slate-800 shadow font-bold" data-i18n-aria="f.next" aria-label="التالي"><i class="fa-solid fa-chevron-left"></i></button>
-            <div class="rounded-2xl bg-black overflow-hidden min-h-[240px] flex items-center justify-center">
-                <img id="maintenanceInvoiceViewerImg" alt="" class="hidden max-h-[78vh] w-full object-contain">
-                <iframe id="maintenanceInvoiceViewerFrame" title="attachment" class="hidden w-full h-[78vh] bg-white"></iframe>
+            <div id="maintViewerStage" class="relative rounded-2xl bg-black overflow-hidden h-[78vh] min-h-[240px] flex items-center justify-center touch-none">
+                <div id="maintViewerZoomBar" class="hidden absolute top-3 inset-x-0 z-20 flex justify-center pointer-events-none">
+                    <div class="pointer-events-auto flex items-center gap-1 bg-white/95 rounded-full px-1.5 py-1 shadow">
+                        <button type="button" onclick="zoomMaintenanceViewer(-0.25)" class="w-8 h-8 rounded-full text-slate-800 font-black hover:bg-slate-100" data-i18n-aria="maint.zoomOut" aria-label="تصغير"><i class="fa-solid fa-minus text-xs"></i></button>
+                        <button type="button" id="maintViewerZoomLabel" onclick="resetMaintenanceViewerZoom()" class="min-w-[3.4rem] px-1 text-[11px] font-black text-slate-800" data-i18n-aria="maint.zoomReset" aria-label="الحجم الأصلي">100%</button>
+                        <button type="button" onclick="zoomMaintenanceViewer(0.25)" class="w-8 h-8 rounded-full text-slate-800 font-black hover:bg-slate-100" data-i18n-aria="maint.zoomIn" aria-label="تكبير"><i class="fa-solid fa-plus text-xs"></i></button>
+                    </div>
+                </div>
+                <img id="maintenanceInvoiceViewerImg" alt="" draggable="false" class="hidden max-h-full max-w-full object-contain select-none">
+                <iframe id="maintenanceInvoiceViewerFrame" title="attachment" class="hidden w-full h-full bg-white"></iframe>
             </div>
             <p id="maintViewerCaption" class="mt-2 text-center text-xs font-bold text-white"></p>
+            <p id="maintViewerZoomHint" class="hidden mt-1 text-center text-[11px] text-white/80" data-i18n="maint.zoomHint">عجلة الفأرة أو الزرين للتقريب، وانقر مرتين، واسحب الصورة بعد التكبير.</p>
         </div>
     </div>
     <div id="maintenanceAttachModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
@@ -6843,6 +6851,7 @@ function applyRoleBasedNav(user = currentLoggedInUser) {
     const settingsBtn = document.getElementById('tabSettingsBtn');
     if (settingsBtn) settingsBtn.classList.toggle('hidden', !hasPerm('settings', 'view', user));
     syncFuelManageAccess(user);
+    if (typeof syncDashboardActiveTripLayout === 'function') syncDashboardActiveTripLayout(user);
     const activityBtn = document.getElementById('tabActivityLogBtn');
     if (activityBtn) activityBtn.classList.toggle('hidden', !hasPerm('activity_log', 'view', user));
     const fiscalBtn = document.getElementById('tabFiscalYearsBtn');
@@ -13522,12 +13531,16 @@ async function initReportFilters() {
             return subcontractClientMoney(row).remaining > 0.009 || subcontractCarrierRemaining(row) > 0.009;
         }
 
-        function renderDashboardSubcontractActive(rows) {
-            const card = document.getElementById('dashSubcontractActiveCard');
-            const table = document.getElementById('dashSubcontractActiveTable');
-            const canView = hasPerm('subcontract', 'view');
-            if (card) card.classList.toggle('hidden', !canView);
+        function syncDashboardActiveTripLayout(user = currentLoggedInUser) {
+            const canView = !!user && hasPerm('subcontract', 'view', user);
+            document.getElementById('dashSubcontractActiveCard')?.classList.toggle('hidden', !canView);
             document.getElementById('dashActiveTripsRow')?.classList.toggle('dash-active-row-2', canView);
+        }
+
+        function renderDashboardSubcontractActive(rows) {
+            const table = document.getElementById('dashSubcontractActiveTable');
+            syncDashboardActiveTripLayout();
+            const canView = hasPerm('subcontract', 'view');
             if (!canView || !table) return;
             const openRows = (rows || []).filter(subcontractTripOngoing)
                 .sort((a, b) => subcontractTripNoValue(b) - subcontractTripNoValue(a) || (Number(b.id) || 0) - (Number(a.id) || 0));
@@ -16326,6 +16339,102 @@ async function deleteMaintenanceInvoiceFile(path) {
 
 let maintViewerFiles = [];
 let maintViewerIndex = 0;
+let maintViewerZoom = 1;
+let maintViewerPanX = 0;
+let maintViewerPanY = 0;
+let maintViewerGesturesBound = false;
+
+function setMaintenanceViewerZoom(next) {
+    maintViewerZoom = Math.min(5, Math.max(1, Math.round(Number(next) * 100) / 100));
+    if (maintViewerZoom <= 1) {
+        maintViewerZoom = 1;
+        maintViewerPanX = 0;
+        maintViewerPanY = 0;
+    }
+    const img = document.getElementById('maintenanceInvoiceViewerImg');
+    const label = document.getElementById('maintViewerZoomLabel');
+    if (img) {
+        img.style.transform = `translate(${maintViewerPanX}px, ${maintViewerPanY}px) scale(${maintViewerZoom})`;
+        img.style.cursor = maintViewerZoom > 1 ? 'grab' : 'zoom-in';
+    }
+    if (label) label.textContent = `${Math.round(maintViewerZoom * 100)}%`;
+}
+
+function zoomMaintenanceViewer(delta) {
+    const img = document.getElementById('maintenanceInvoiceViewerImg');
+    if (!img || img.classList.contains('hidden')) return;
+    setMaintenanceViewerZoom(maintViewerZoom + delta);
+}
+
+function resetMaintenanceViewerZoom() {
+    setMaintenanceViewerZoom(1);
+}
+
+function bindMaintenanceViewerGestures() {
+    const stage = document.getElementById('maintViewerStage');
+    if (!stage || maintViewerGesturesBound) return;
+    maintViewerGesturesBound = true;
+    const pointers = new Map();
+    let pinch = null;
+    const imageOpen = () => {
+        const img = document.getElementById('maintenanceInvoiceViewerImg');
+        return img && !img.classList.contains('hidden');
+    };
+    stage.addEventListener('wheel', (event) => {
+        if (!imageOpen()) return;
+        event.preventDefault();
+        zoomMaintenanceViewer(event.deltaY < 0 ? 0.25 : -0.25);
+    }, { passive: false });
+    stage.addEventListener('dblclick', (event) => {
+        if (event.target.closest('button') || !imageOpen()) return;
+        event.preventDefault();
+        if (maintViewerZoom > 1) resetMaintenanceViewerZoom();
+        else setMaintenanceViewerZoom(2.5);
+    });
+    stage.addEventListener('pointerdown', (event) => {
+        if (event.target.closest('button') || !imageOpen()) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (pointers.size === 2) {
+            const [a, b] = [...pointers.values()];
+            pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: maintViewerZoom };
+            stage.dataset.dragging = '';
+            return;
+        }
+        if (maintViewerZoom <= 1) return;
+        stage.dataset.dragging = '1';
+        stage.dataset.sx = String(event.clientX);
+        stage.dataset.sy = String(event.clientY);
+        stage.dataset.px = String(maintViewerPanX);
+        stage.dataset.py = String(maintViewerPanY);
+        const img = document.getElementById('maintenanceInvoiceViewerImg');
+        if (img) img.style.cursor = 'grabbing';
+    });
+    stage.addEventListener('pointermove', (event) => {
+        if (!pointers.has(event.pointerId)) return;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (pointers.size >= 2 && pinch) {
+            const [a, b] = [...pointers.values()];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+            setMaintenanceViewerZoom(pinch.zoom * (dist / pinch.dist));
+            return;
+        }
+        if (stage.dataset.dragging !== '1') return;
+        maintViewerPanX = Number(stage.dataset.px) + (event.clientX - Number(stage.dataset.sx));
+        maintViewerPanY = Number(stage.dataset.py) + (event.clientY - Number(stage.dataset.sy));
+        setMaintenanceViewerZoom(maintViewerZoom);
+    });
+    const endPointer = (event) => {
+        pointers.delete(event.pointerId);
+        if (pointers.size < 2) pinch = null;
+        if (!pointers.size) {
+            stage.dataset.dragging = '';
+            const img = document.getElementById('maintenanceInvoiceViewerImg');
+            if (img && !img.classList.contains('hidden')) img.style.cursor = maintViewerZoom > 1 ? 'grab' : 'zoom-in';
+        }
+    };
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+}
 
 async function showMaintenanceViewerAt(index) {
     if (!maintViewerFiles.length) return;
@@ -16349,6 +16458,10 @@ async function showMaintenanceViewerAt(index) {
             : label;
     }
     viewer?.classList.remove('hidden');
+    resetMaintenanceViewerZoom();
+    bindMaintenanceViewerGestures();
+    document.getElementById('maintViewerZoomBar')?.classList.add('hidden');
+    document.getElementById('maintViewerZoomHint')?.classList.add('hidden');
     try {
         const url = await maintenanceInvoiceSignedUrl(file.path);
         if (req !== maintViewerReq) return;
@@ -16378,6 +16491,9 @@ async function showMaintenanceViewerAt(index) {
                     img.src = url;
                 }
             }
+            document.getElementById('maintViewerZoomBar')?.classList.remove('hidden');
+            document.getElementById('maintViewerZoomHint')?.classList.remove('hidden');
+            resetMaintenanceViewerZoom();
         }
         // جهّز المرفق التالي/السابق مسبقاً لتنقّل فوري
         prefetchMaintenanceViewerAround(maintViewerIndex);
@@ -16434,6 +16550,9 @@ function closeMaintenanceInvoiceViewer() {
     }
     maintViewerFiles = [];
     maintViewerIndex = 0;
+    resetMaintenanceViewerZoom();
+    document.getElementById('maintViewerZoomBar')?.classList.add('hidden');
+    document.getElementById('maintViewerZoomHint')?.classList.add('hidden');
     viewer?.classList.add('hidden');
 }
 
@@ -19449,6 +19568,10 @@ const I18N = {
         'maint.invoiceHint': 'اختياري. يمكن رفع أكثر من ملف الآن أو لاحقاً، صورة أو PDF حتى 8 ميجا لكل ملف.',
         'maint.invoiceChoose': 'اضغط لتحميل فاتورة أو صورة أو أكثر',
         'maint.invoiceView': 'عرض',
+        'maint.zoomIn': 'تكبير',
+        'maint.zoomOut': 'تصغير',
+        'maint.zoomReset': 'الحجم الأصلي',
+        'maint.zoomHint': 'عجلة الفأرة أو الزرين للتقريب، وانقر مرتين، واسحب الصورة بعد التكبير.',
         'maint.invoiceUpload': 'تحميل',
         'maint.noAttachments': 'لا توجد مرفقات بعد. يمكنك التحميل الآن.',
         'maint.invoiceRemove': 'إزالة',
@@ -20964,6 +21087,10 @@ const I18N = {
         'maint.invoiceHint': 'Optional. You can upload several files now or later, image or PDF up to 8 MB each.',
         'maint.invoiceChoose': 'Tap to upload one or more invoices or photos',
         'maint.invoiceView': 'View',
+        'maint.zoomIn': 'Zoom in',
+        'maint.zoomOut': 'Zoom out',
+        'maint.zoomReset': 'Original size',
+        'maint.zoomHint': 'Use the mouse wheel or the buttons to zoom, double-click, then drag the image.',
         'maint.invoiceUpload': 'Upload',
         'maint.noAttachments': 'No attachments yet. You can upload now.',
         'maint.invoiceRemove': 'Remove',
@@ -27391,6 +27518,7 @@ async function loadUsers(options = {}) {
                 return;
             }
             currentLoggedInUser = user;
+            if (typeof syncDashboardActiveTripLayout === 'function') syncDashboardActiveTripLayout(user);
             if (!isSupportMode(user)) localStorage.removeItem('fleetop_platform_session');
             if (user && user.id != null) localStorage.setItem('sessionUserId', String(user.id));
             localStorage.setItem('userRole', isSupportMode(user) ? 'platform' : (user.role || ''));
