@@ -948,38 +948,63 @@
         #appContent .grid { min-width: 0; }
         #mainDashboard { max-width: 100%; min-width: 0; }
         #menuToggleBtn, #sidebarBackdrop { display: none; }
+        :root {
+            --app-vvh: 100dvh;
+            --app-vv-top: 0px;
+        }
         @media (max-width: 1279px) {
             body.dashboard-active:not(.is-printing) {
                 padding: 0;
                 align-items: stretch;
-                height: 100dvh;
-                max-height: 100dvh;
+                height: 100vh;
+                height: var(--app-vvh, 100dvh);
+                max-height: 100vh;
+                max-height: var(--app-vvh, 100dvh);
                 overflow: hidden;
             }
             body.dashboard-active:not(.is-printing) #mainDashboard {
-                height: 100dvh;
-                max-height: 100dvh;
+                position: fixed;
+                top: var(--app-vv-top, 0px);
+                right: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                height: var(--app-vvh, 100dvh);
+                max-height: 100vh;
+                max-height: var(--app-vvh, 100dvh);
                 border-radius: 0;
                 border-width: 0;
                 box-shadow: none;
             }
-            #menuToggleBtn { display: inline-flex; }
+            body.dashboard-active:not(.is-printing) #appContent > header {
+                flex-shrink: 0;
+                position: sticky;
+                top: 0;
+                z-index: 30;
+                padding-top: max(0.625rem, env(safe-area-inset-top, 0px));
+            }
+            #menuToggleBtn { display: inline-flex !important; }
             #appSidebar {
                 position: fixed;
-                top: 0;
-                bottom: 0;
+                top: var(--app-vv-top, 0px);
+                bottom: auto;
+                height: var(--app-vvh, 100dvh);
                 right: 0;
                 width: min(18rem, 88vw);
                 z-index: 50;
                 transform: translateX(110%);
                 transition: transform 0.2s ease;
                 overflow-y: auto;
+                padding-top: max(1.5rem, env(safe-area-inset-top, 0px));
             }
             #appSidebar.is-open { transform: translateX(0); }
             #sidebarBackdrop.is-open {
                 display: block;
                 position: fixed;
-                inset: 0;
+                top: var(--app-vv-top, 0px);
+                right: 0;
+                left: 0;
+                height: var(--app-vvh, 100dvh);
                 z-index: 40;
                 background: rgba(2, 6, 23, 0.55);
             }
@@ -1326,8 +1351,8 @@
         /* جوال + آيباد عمودي: بطاقة تحت بطاقة بعرض كامل ومتساوٍ */
         @media (max-width: 1023px), (orientation: portrait) and (max-width: 1180px) {
             #mainDashboard {
-                height: 100dvh;
-                max-height: 100dvh;
+                height: var(--app-vvh, 100dvh);
+                max-height: var(--app-vvh, 100dvh);
             }
             #dashboardSection .dash-fleet-row {
                 grid-template-columns: minmax(0, 1fr) !important;
@@ -1474,6 +1499,13 @@
     if (document.documentElement.classList.contains('session-restoring')) {
         document.body.classList.add(document.documentElement.classList.contains('platform-restoring') ? 'platform-active' : 'dashboard-active');
     }
+    (function () {
+        var vv = window.visualViewport;
+        var height = Math.round((vv && vv.height) || window.innerHeight || 0);
+        var offset = Math.round((vv && vv.offsetTop) || 0);
+        if (height > 0) document.documentElement.style.setProperty('--app-vvh', height + 'px');
+        document.documentElement.style.setProperty('--app-vv-top', Math.max(0, offset) + 'px');
+    })();
 </script>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
     <symbol id="riyal-icon" viewBox="0 0 1124.14 1256.39">
@@ -14438,6 +14470,14 @@ async function refreshFiscalStats() {
        // دالة شاملة لتبديل الأقسام وتفعيل الشاشات الجانبية والمالية
 function isDesktopSidebarLayout() {
     return window.matchMedia('(min-width: 1280px)').matches;
+}
+
+function syncMobileAppViewport() {
+    const vv = window.visualViewport;
+    const height = Math.round((vv && vv.height) || window.innerHeight || 0);
+    const offset = Math.round((vv && vv.offsetTop) || 0);
+    if (height > 0) document.documentElement.style.setProperty('--app-vvh', height + 'px');
+    document.documentElement.style.setProperty('--app-vv-top', Math.max(0, offset) + 'px');
 }
 
 function syncSidebarToggleBtn() {
@@ -27557,6 +27597,7 @@ async function loadUsers(options = {}) {
             updateSidebarIdentity(currentLoggedInUser);
             sessionEndFlushed = false;
             syncSidebarToggleBtn();
+            if (typeof syncMobileAppViewport === 'function') syncMobileAppViewport();
             if (!isSupportMode(user)) {
                 startUserPresence();
                 startIdleWatch();
@@ -27844,8 +27885,19 @@ async function loadUsers(options = {}) {
             setAppLang(currentLang);
             if (typeof refreshSupportWhatsappLinks === 'function') refreshSupportWhatsappLinks();
             syncSidebarToggleBtn();
+            if (typeof syncMobileAppViewport === 'function') syncMobileAppViewport();
             bindSidebarSubmenuCollapse();
-            window.addEventListener('resize', syncSidebarToggleBtn);
+            window.addEventListener('resize', () => {
+                syncSidebarToggleBtn();
+                if (typeof syncMobileAppViewport === 'function') syncMobileAppViewport();
+            });
+            window.addEventListener('orientationchange', () => {
+                if (typeof syncMobileAppViewport === 'function') syncMobileAppViewport();
+            });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', syncMobileAppViewport);
+                window.visualViewport.addEventListener('scroll', syncMobileAppViewport);
+            }
             try {
                 if (typeof restoreLastCompanyCode === 'function') restoreLastCompanyCode();
                 if (typeof installCompanyCodeMemory === 'function') installCompanyCodeMemory();
